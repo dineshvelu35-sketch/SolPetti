@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.solpetti.app.data.local.db.entity.CollectionEntity
 import com.solpetti.app.data.local.db.entity.CollectionWordCrossRef
 import com.solpetti.app.data.local.db.entity.FavoriteEntity
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -73,7 +74,7 @@ class AppDatabaseRoomTest {
         }
         historyDao.trimToLimit() // keeps the most recent 200 of the 210 inserted rows
 
-        val recent = kotlinx.coroutines.flow.first(historyDao.observeRecent()) // capped at 100 by its own query
+        val recent = historyDao.observeRecent().first() // capped at 100 by its own query
         assertEquals(100, recent.size)
         assertTrue(recent.none { it.query == "q0" }) // among the oldest 10 dropped by trimToLimit
         assertTrue(recent.any { it.query == "q209" }) // the most recent entry must survive
