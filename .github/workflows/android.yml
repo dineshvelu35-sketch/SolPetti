@@ -76,8 +76,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
-            ./scripts/run_instrumented.sh
             ./scripts/release_launch_check.sh
+            ./scripts/run_instrumented.sh
       - name: Upload instrumented test reports
         if: always()
         uses: actions/upload-artifact@v4
