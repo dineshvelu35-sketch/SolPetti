@@ -20,8 +20,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # ubuntu-latest GitHub runners already ship a full Android SDK (ANDROID_HOME set,
+      # platform android-34 and recent build-tools preinstalled with licenses accepted).
+      # android-actions/setup-android@v3 tries to install/update its own cmdline-tools
+      # copy and prompts for licenses non-interactively, which fails CI (exit code 1) -
+      # so we rely on the preinstalled SDK instead and just defensively (re-)accept
+      # licenses in case Gradle needs to auto-download any extra component.
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
