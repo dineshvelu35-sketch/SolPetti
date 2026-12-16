@@ -86,10 +86,14 @@ object DictionaryDatabaseProvider {
             GZIPInputStream(assetStream).use { gzipStream ->
                 val tmp = File(destination.parentFile, destination.name + ".tmp")
                 tmp.outputStream().use { out -> gzipStream.copyTo(out) }
-                if (!tmp.renameTo(destination)) {
+                val renamed = tmp.renameTo(destination)
+                // renameTo can report false even though the file moved; only fall back to a copy
+                // when the temp file is genuinely still there.
+                if (!renamed && tmp.exists()) {
                     tmp.copyTo(destination, overwrite = true)
                     tmp.delete()
                 }
+                check(destination.exists() && destination.length() > 0) { "dictionary copy missing" }
             }
         }
     }

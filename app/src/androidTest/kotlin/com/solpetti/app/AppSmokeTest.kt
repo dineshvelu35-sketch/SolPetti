@@ -109,8 +109,8 @@ class AppSmokeTest {
         rule.onNodeWithContentDescription(s(R.string.word_copy)).performClick()
         rule.onNodeWithContentDescription(s(R.string.word_play_pronunciation)).performClick() // must not crash without a voice
         rule.onNodeWithContentDescription(s(R.string.word_add_to_collection)).performClick()
-        rule.waitUntilAtLeastOneExists(hasText(s(R.string.action_cancel)), long)
-        rule.onNodeWithText(s(R.string.action_cancel)).performClick()
+        rule.waitUntilAtLeastOneExists(hasText(s(R.string.action_ok)), long)
+        rule.onNodeWithText(s(R.string.action_ok)).performClick()
         Espresso.pressBack()
 
         tab(R.string.nav_saved)
