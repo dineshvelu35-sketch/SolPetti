@@ -33,7 +33,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun refresh() {
         viewModelScope.launch {
-            val word = container.dictionaryRepository.getWordOfTheDay()
+            val word = runCatching { container.dictionaryRepository.getWordOfTheDay() }.getOrNull()
             val meta = runCatching { container.dictionaryRepository.getMeta() }.getOrNull()
             _uiState.value = _uiState.value.copy(
                 loading = false,

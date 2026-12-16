@@ -49,6 +49,7 @@ jobs:
 
   emulator-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 50
     needs: build
     steps:
       - uses: actions/checkout@v4
@@ -61,7 +62,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - run: chmod +x gradlew scripts/release_launch_check.sh
+      - run: chmod +x gradlew scripts/*.sh
       - uses: actions/download-artifact@v4
         with:
           name: solpetti-release-apk
@@ -75,7 +76,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
-            ./gradlew connectedDebugAndroidTest --stacktrace
+            ./scripts/run_instrumented.sh
             ./scripts/release_launch_check.sh
       - name: Upload instrumented test reports
         if: always()
