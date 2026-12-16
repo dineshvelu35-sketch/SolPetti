@@ -100,6 +100,9 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+    // Espresso 3.6 needs androidx.tracing >= 1.1 (Trace.forceEnableAppTracing); the debug app
+    // otherwise resolves 1.0.0 and Compose UI tests hang. Debug-only, not in release builds.
+    debugImplementation("androidx.tracing:tracing:1.2.0")
 
     implementation("androidx.navigation:navigation-compose:2.7.7")
 
