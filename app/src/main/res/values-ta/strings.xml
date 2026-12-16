@@ -116,4 +116,5 @@
     <string name="action_save">சேமி</string>
     <string name="action_retry">மீண்டும் முயற்சி</string>
     <string name="permission_denied_notifications">அறிவிப்புகள் அணைக்கப்பட்டுள்ளன. அமைப்புகளில் பின்னர் இயக்கலாம்.</string>
+    <string name="settings_notification_permission_denied">அறிவிப்புகள் தடுக்கப்பட்டுள்ளன. தினசரி நினைவூட்டலுக்கு கணினி அமைப்புகளில் அனுமதிக்கவும்.</string>
 </resources>

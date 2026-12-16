@@ -39,14 +39,14 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setNotificationsEnabled(enabled: Boolean) {
         viewModelScope.launch {
             container.settingsDataStore.setNotificationsEnabled(enabled)
-            container.notificationScheduler.scheduleFromSettings()
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { container.notificationScheduler.scheduleFromSettings() }
         }
     }
 
     fun setNotificationTime(hour: Int, minute: Int) {
         viewModelScope.launch {
             container.settingsDataStore.setNotificationTime(hour, minute)
-            container.notificationScheduler.scheduleFromSettings()
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { container.notificationScheduler.scheduleFromSettings() }
         }
     }
 

@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -59,7 +60,7 @@ fun DictionaryScreen(container: AppContainer, onOpenWord: (Long) -> Unit) {
         OutlinedTextField(
             value = state.query,
             onValueChange = viewModel::onQueryChange,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("search_field"),
             placeholder = { Text(stringResource(R.string.search_hint)) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             trailingIcon = {
@@ -187,6 +188,7 @@ private fun WordRow(word: WordEntry, onClick: (WordEntry) -> Unit) {
     SolPettiCard(
         modifier = Modifier
             .fillMaxWidth()
+            .testTag("word_row")
             .clickable { onClick(word) },
     ) {
         Text(word.headword, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = SolPetti.colors.textPrimary, fontFamily = com.solpetti.app.ui.theme.scriptAwareFontFamily(word.headword))

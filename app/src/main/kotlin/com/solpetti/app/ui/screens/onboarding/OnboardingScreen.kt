@@ -40,6 +40,18 @@ fun OnboardingScreen(container: AppContainer, onDone: () -> Unit) {
         OnboardingPage(stringResource(R.string.onboarding_page_offline_title), stringResource(R.string.onboarding_page_offline_body)),
     )
     val pagerState = rememberPagerState(pageCount = { pages.size })
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted -> viewModel.completeOnboarding(granted); onDone() }
+    val finish: () -> Unit = {
+        if (com.solpetti.app.notification.NotificationPermission.needsRequest(context)) {
+            permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.completeOnboarding(com.solpetti.app.notification.NotificationPermission.isGranted(context))
+            onDone()
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize().background(SolPetti.colors.background).padding(24.dp)) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -71,11 +83,11 @@ fun OnboardingScreen(container: AppContainer, onDone: () -> Unit) {
         if (isLastPage) {
             PillButton(
                 text = stringResource(R.string.onboarding_get_started),
-                onClick = { viewModel.completeOnboarding(); onDone() },
+                onClick = finish,
                 modifier = Modifier.fillMaxWidth(),
             )
         } else {
-            TextButton(onClick = { viewModel.completeOnboarding(); onDone() }, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = finish, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.onboarding_skip))
             }
         }

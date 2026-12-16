@@ -116,4 +116,5 @@
     <string name="action_save">Save</string>
     <string name="action_retry">Retry</string>
     <string name="permission_denied_notifications">Notifications are off. You can turn them on later from Settings.</string>
+    <string name="settings_notification_permission_denied">Notifications are blocked. Allow them in system settings to get daily reminders.</string>
 </resources>

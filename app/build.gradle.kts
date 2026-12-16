@@ -23,6 +23,10 @@ android {
 
     buildTypes {
         release {
+            // The AAB stays unsigned (sign it with your upload key for Play). For a directly
+            // installable sideload APK, CI runs `assembleRelease -PsideloadSign=true`, which signs
+            // with the build machine's debug key.
+            if (project.hasProperty("sideloadSign")) signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

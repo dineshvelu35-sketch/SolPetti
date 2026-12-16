@@ -48,6 +48,19 @@ fun SettingsScreen(container: AppContainer, onOpenAbout: () -> Unit) {
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri?.let { viewModel.exportBackup(it) }
     }
+    val notifPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        viewModel.setNotificationsEnabled(granted)
+        if (!granted) {
+            android.widget.Toast.makeText(context, context.getString(R.string.settings_notification_permission_denied), android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+    val onNotificationsToggle: (Boolean) -> Unit = { enable ->
+        if (enable && com.solpetti.app.notification.NotificationPermission.needsRequest(context)) {
+            notifPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.setNotificationsEnabled(enable)
+        }
+    }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.importBackup(it) }
     }
@@ -101,7 +114,7 @@ fun SettingsScreen(container: AppContainer, onOpenAbout: () -> Unit) {
 
         item {
             SolPettiCard(modifier = Modifier.fillMaxWidth()) {
-                SettingsSwitchRow(stringResource(R.string.settings_notifications), settings.notificationsEnabled, viewModel::setNotificationsEnabled)
+                SettingsSwitchRow(stringResource(R.string.settings_notifications), settings.notificationsEnabled && com.solpetti.app.notification.NotificationPermission.isGranted(context), onNotificationsToggle)
                 if (settings.notificationsEnabled) {
                     SettingsRow(stringResource(R.string.settings_notification_time)) {
                         TextButton(onClick = {

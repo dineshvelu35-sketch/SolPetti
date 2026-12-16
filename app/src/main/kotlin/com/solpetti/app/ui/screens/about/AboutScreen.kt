@@ -43,7 +43,7 @@ fun AboutScreen(container: AppContainer, onBack: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize().background(SolPetti.colors.background).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = null, tint = SolPetti.colors.textPrimary)
+                Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.action_cancel), tint = SolPetti.colors.textPrimary)
             }
             Text(stringResource(R.string.settings_about), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = SolPetti.colors.textPrimary)
         }

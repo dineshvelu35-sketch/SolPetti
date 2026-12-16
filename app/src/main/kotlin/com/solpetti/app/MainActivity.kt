@@ -21,6 +21,9 @@ import java.util.Locale
 
 class MainActivity : ComponentActivity() {
 
+    /** Language actually applied to this Activity's resources in attachBaseContext. */
+    private var appliedLanguage: String = "en"
+
     override fun attachBaseContext(newBase: Context) {
         // Applies the user's chosen interface language (English/Tamil) at the Activity level.
         // A plain Configuration override is used instead of pulling in the AppCompat library,
@@ -30,6 +33,7 @@ class MainActivity : ComponentActivity() {
                 com.solpetti.app.data.datastore.SettingsDataStore(newBase).settingsFlow.first().interfaceLanguage
             }
         }.getOrDefault("en")
+        appliedLanguage = language
         val locale = Locale(language)
         Locale.setDefault(locale)
         val config = Configuration(newBase.resources.configuration)
@@ -55,6 +59,12 @@ class MainActivity : ComponentActivity() {
             val settings by container.settingsDataStore.settingsFlow.collectAsState(initial = null)
             settingsReady = settings != null
             val resolved = settings ?: return@setContent
+
+            // Switching language in Settings must take effect immediately, not only after a restart:
+            // resources are bound in attachBaseContext, so recreate once when the stored value differs.
+            androidx.compose.runtime.LaunchedEffect(resolved.interfaceLanguage) {
+                if (resolved.interfaceLanguage != appliedLanguage) recreate()
+            }
 
             SolPettiTheme(themeMode = resolved.themeMode, fontScale = resolved.fontScale) {
                 // The manifest theme (values/themes.xml, values-night/themes.xml) only follows

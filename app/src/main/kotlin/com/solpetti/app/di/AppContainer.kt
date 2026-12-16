@@ -22,4 +22,9 @@ class AppContainer(context: Context) {
     val ttsManager: TtsManager by lazy { TtsManager(appContext) }
     val notificationScheduler: NotificationScheduler by lazy { NotificationScheduler(appContext) }
     val backupManager: BackupManager by lazy { BackupManager(appContext) }
+
+    /** Process-wide scope for writes that must outlive a screen (e.g. finishing onboarding while
+     * its ViewModel is being cleared by navigation). */
+    val appScope: kotlinx.coroutines.CoroutineScope =
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 }

@@ -86,9 +86,16 @@ class DictionaryDao(private val context: Context) {
     suspend fun findByPrefix(prefix: String, limit: Int = 40): List<WordEntry> = withContext(Dispatchers.IO) {
         if (prefix.isBlank()) return@withContext emptyList()
         runCatching {
+            // Range scan (>= p AND < p+U+FFFF) uses idx_word_search_key; LIKE 'p%' cannot (it
+            // forced a full 395k-row scan per keystroke). Candidate pool is capped before sorting.
+            val p = prefix.lowercase()
             db().rawQuery(
-                "SELECT $wordColumns FROM word WHERE search_key LIKE ? ORDER BY length(headword) LIMIT ?",
-                arrayOf("${prefix.lowercase()}%", limit.toString()),
+                """
+                SELECT * FROM (
+                    SELECT $wordColumns FROM word WHERE search_key >= ? AND search_key < ? LIMIT 2000
+                ) ORDER BY length(headword) LIMIT ?
+                """.trimIndent(),
+                arrayOf(p, p + "￿", limit.toString()),
             ).use { c -> c.mapAll { it.toWordEntry() } }
         }.getOrDefault(emptyList())
     }
