@@ -87,3 +87,33 @@ jobs:
             app/build/reports/androidTests/connected/
             app/build/outputs/androidTest-results/
             release-logcat.txt
+
+  release:
+    # Publishes only builds whose unit tests, UI smoke tests and release-launch check passed.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: [build, emulator-tests]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: solpetti-release-apk
+          path: out/apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: solpetti-release-aab-unsigned
+          path: out/aab
+      - name: Create or update GitHub Release v1.0.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp out/apk/*.apk SolPetti-v1.0.0.apk
+          cp out/aab/*.aab SolPetti-v1.0.0-unsigned.aab
+          ls -la SolPetti-v1.0.0*
+          NOTES="SolPetti 1.0.0 - offline Tamil/English dictionary. APK: install directly on Android 8.0+. AAB: unsigned, sign with your upload key before Play Store submission. Built from ${GITHUB_SHA}."
+          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v1.0.0 SolPetti-v1.0.0.apk SolPetti-v1.0.0-unsigned.aab --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create v1.0.0 SolPetti-v1.0.0.apk SolPetti-v1.0.0-unsigned.aab --target "$GITHUB_SHA" --title "SolPetti v1.0.0" --notes "$NOTES" --repo "$GITHUB_REPOSITORY"
+          fi

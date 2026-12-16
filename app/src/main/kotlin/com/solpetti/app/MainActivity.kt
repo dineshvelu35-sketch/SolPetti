@@ -16,6 +16,8 @@ import com.solpetti.app.ui.nav.SolPettiNavHost
 import com.solpetti.app.ui.theme.SolPettiTheme
 import com.solpetti.app.ui.theme.resolveDarkTheme
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.runBlocking
 import java.util.Locale
 
@@ -23,6 +25,8 @@ class MainActivity : ComponentActivity() {
 
     /** Language actually applied to this Activity's resources in attachBaseContext. */
     private var appliedLanguage: String = "en"
+
+    @Volatile private var settingsReady = false
 
     override fun attachBaseContext(newBase: Context) {
         // Applies the user's chosen interface language (English/Tamil) at the Activity level.
@@ -52,12 +56,16 @@ class MainActivity : ComponentActivity() {
 
         // Keep the splash visible only until we know whether onboarding has been completed,
         // so the very first frame the user sees is never a flash of the wrong screen.
-        var settingsReady = false
+        // Released from a lifecycle coroutine, not from composition: composition-driven release
+        // deadlocks under Compose UI tests (test clock never advances while the splash blocks).
         splash.setKeepOnScreenCondition { !settingsReady }
+        lifecycleScope.launch {
+            runCatching { container.settingsDataStore.settingsFlow.first() }
+            settingsReady = true
+        }
 
         setContent {
             val settings by container.settingsDataStore.settingsFlow.collectAsState(initial = null)
-            settingsReady = settings != null
             val resolved = settings ?: return@setContent
 
             // Switching language in Settings must take effect immediately, not only after a restart:
