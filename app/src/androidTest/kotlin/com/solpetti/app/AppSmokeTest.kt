@@ -11,6 +11,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -87,7 +89,12 @@ class AppSmokeTest {
 
         for (q in listOf("water", "தண்ணீர்", "thanneer", "vanakkam")) {
             search(q)
-            rule.waitUntil(long) { rule.onAllNodesWithTag("word_row").fetchSemanticsNodes().isNotEmpty() }
+            try {
+                rule.waitUntil(long) { rule.onAllNodesWithTag("word_row").fetchSemanticsNodes().isNotEmpty() }
+            } catch (e: Throwable) {
+                rule.onRoot().printToLog("SOLPETTI_TREE")
+                throw AssertionError("No results for '$q'", e)
+            }
         }
 
         search("zzqxqzzq")
