@@ -38,7 +38,7 @@ no network access to Google/Maven repositories**. That means:
   in `ui/theme/` and `ui/components/` (cream background, teal/green/coral accents, thick borders,
   pill-shaped buttons) modelled on the supplied UI reference screenshots.
 - **Dictionary data**: a single prepackaged, gzip-compressed SQLite file
-  (`app/src/main/assets/solpetti_dictionary.db.gz`, ~41 MB compressed / ~136 MB uncompressed) is
+  (`app/src/main/assets/solpetti_dictionary.bin`, ~41 MB compressed / ~136 MB uncompressed) is
   decompressed into app-private storage on first launch and queried directly with raw SQL
   (`data/local/dictionary/`). It is **intentionally not** loaded via Room's `createFromAsset`,
   because Room's pre-packaged-database path requires a compile-time schema identity hash that

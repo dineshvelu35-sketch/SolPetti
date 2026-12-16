@@ -1,7 +1,7 @@
 # Dictionary build pipeline
 
 These scripts turn the raw source dictionaries into the single SQLite file shipped at
-`app/src/main/assets/solpetti_dictionary.db.gz`. They are **not** part of the Android app and
+`app/src/main/assets/solpetti_dictionary.bin`. They are **not** part of the Android app and
 run once, offline, at build/data-prep time - never inside the app itself.
 
 They are included here for transparency and reproducibility, not to be run as-is in CI: the raw

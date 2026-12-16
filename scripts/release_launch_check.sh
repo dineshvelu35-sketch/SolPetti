@@ -13,6 +13,6 @@ echo "release pid=$PID"
 adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" || true
 adb shell uiautomator dump /sdcard/r.xml >/dev/null 2>&1 && adb shell cat /sdcard/r.xml | sed 's/></>\n</g' | grep -oE '(text|content-desc)="[^"]+"' | head -40 || echo "uiautomator dump failed (UI never idle?)"
 grep -E "FATAL|AndroidRuntime: |DictionaryDb|solpetti" release-logcat.txt | tail -40
-if grep -q "FATAL EXCEPTION" release-logcat.txt; then exit 1; fi
+if grep -qE "FATAL EXCEPTION|Failed to prepare dictionary|Dictionary DB open failed" release-logcat.txt; then echo "release check failed"; exit 1; fi
 [ -n "$PID" ] || { echo "release app process not running"; exit 1; }
 echo "RELEASE_LAUNCH_OK"

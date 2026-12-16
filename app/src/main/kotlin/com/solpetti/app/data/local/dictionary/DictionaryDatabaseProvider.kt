@@ -21,11 +21,13 @@ import kotlinx.coroutines.withContext
  */
 object DictionaryDatabaseProvider {
     private const val TAG = "DictionaryDbProvider"
-    private const val ASSET_NAME = "solpetti_dictionary.db.gz"
+    // gzip-compressed SQLite. Deliberately NOT named *.gz: the Android asset packager strips/
+    // unpacks .gz assets, which made the bundled dictionary missing at runtime.
+    private const val ASSET_NAME = "solpetti_dictionary.bin"
     private const val DB_FILE_NAME = "solpetti_dictionary.db"
     private const val VERSION_FILE_NAME = "solpetti_dictionary.version"
 
-    /** Bump when a future release ships an updated assets/solpetti_dictionary.db.gz. */
+    /** Bump when a future release ships an updated assets/solpetti_dictionary.bin. */
     const val EXPECTED_BUILD_VERSION = "1"
 
     @Volatile
