@@ -52,6 +52,9 @@ private val bottomNavRoutes = setOf(Routes.HOME, Routes.DICTIONARY, Routes.PRACT
 @Composable
 fun SolPettiNavHost(container: AppContainer, startAtOnboarding: Boolean, openWordOfDayOnStart: Boolean) {
     val navController = rememberNavController()
+    // Fixed for this Activity instance: when onboarding completes, the persisted flag flips and
+    // a changing startDestination would rebuild the graph and yank the user back to Home.
+    val startRoute = androidx.compose.runtime.remember { if (startAtOnboarding) Routes.ONBOARDING else Routes.HOME }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
@@ -104,7 +107,7 @@ fun SolPettiNavHost(container: AppContainer, startAtOnboarding: Boolean, openWor
     ) { padding ->
         NavHost(
             navController = navController,
-            startDestination = if (startAtOnboarding) Routes.ONBOARDING else Routes.HOME,
+            startDestination = startRoute,
             modifier = Modifier.padding(padding),
         ) {
             composable(Routes.ONBOARDING) {
