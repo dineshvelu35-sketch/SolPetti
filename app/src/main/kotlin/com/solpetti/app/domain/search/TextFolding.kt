@@ -31,13 +31,17 @@ object TanglishMapper {
         "ksh" to "chs",
         "ng" to "ng",
     )
+    private const val MAX_VARIANTS = 12
 
     fun variants(foldedQuery: String): List<String> {
         if (foldedQuery.isBlank()) return emptyList()
+        // Apply substitutions cumulatively so combined spellings resolve, e.g.
+        // "thanneer" -> "tanneer" -> "tannir" (th->t and ee->i together). Capped for speed.
         val results = linkedSetOf(foldedQuery)
         for ((from, to) in substitutions) {
-            if (foldedQuery.contains(from)) {
-                results.add(foldedQuery.replace(from, to))
+            for (v in results.toList()) {
+                if (results.size >= MAX_VARIANTS) break
+                if (v.contains(from)) results.add(v.replace(from, to))
             }
         }
         return results.toList()

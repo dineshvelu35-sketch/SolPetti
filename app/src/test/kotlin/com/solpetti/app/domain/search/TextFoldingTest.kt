@@ -22,4 +22,9 @@ class TextFoldingTest {
     @Test fun `tanglish variants of blank query is empty`() {
         assertTrue(TanglishMapper.variants("").isEmpty())
     }
+
+    @Test
+    fun tanglishVariantsCombineSubstitutions() {
+        assertTrue(TanglishMapper.variants("thanneer").contains("tannir"))
+    }
 }
