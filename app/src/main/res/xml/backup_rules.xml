@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- The bundled dictionary (and its version marker) lives under context.filesDir, i.e.
+         domain="file", NOT domain="database" - it is copied there by
+         DictionaryDatabaseProvider, not opened via context.getDatabasePath(). Excluding it
+         keeps Android's auto-backup from needlessly uploading/restoring a 100+ MB file that
+         ships in the APK anyway. Room's own user-data database (favourites, progress, etc.)
+         is NOT excluded here, since that is exactly what should be backed up. -->
+    <exclude domain="file" path="solpetti_dictionary.db" />
+    <exclude domain="file" path="solpetti_dictionary.version" />
+</full-backup-content>

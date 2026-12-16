@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SolPetti dark palette - a dedicated (not merely inverted) set of tones so
+         text, borders and status indicators stay readable in the dark theme. -->
+    <color name="sp_background">#1B1915</color>
+    <color name="sp_surface">#262319</color>
+    <color name="sp_surface_alt">#2E2A1F</color>
+    <color name="sp_primary">#7FB8B8</color>
+    <color name="sp_primary_variant">#5E9393</color>
+    <color name="sp_on_primary">#0E1515</color>
+    <color name="sp_border">#EDE8D9</color>
+    <color name="sp_success">#9CCB6E</color>
+    <color name="sp_on_success">#13200A</color>
+    <color name="sp_error">#E8826F</color>
+    <color name="sp_on_error">#2C0F09</color>
+    <color name="sp_text_primary">#F0ECE1</color>
+    <color name="sp_text_secondary">#B7AF9D</color>
+    <color name="sp_text_disabled">#716B5C</color>
+    <color name="sp_divider">#3A3528</color>
+    <color name="sp_scrim">#99000000</color>
+
+    <color name="sp_white">#FFFFFF</color>
+    <color name="sp_black">#1E1B16</color>
+    <color name="sp_transparent">#00000000</color>
+</resources>

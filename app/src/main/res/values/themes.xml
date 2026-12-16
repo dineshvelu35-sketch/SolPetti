@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Manifest-level theme: Compose owns all real UI theming (ui/theme/Theme.kt);
+         this just sets the window background and system bar colours correctly so
+         there is never a flash of the wrong colour before Compose takes over. -->
+    <style name="Theme.SolPetti" parent="android:Theme.DeviceDefault.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/sp_background</item>
+        <item name="android:statusBarColor">@color/sp_background</item>
+        <item name="android:navigationBarColor">@color/sp_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
+    </style>
+
+    <style name="Theme.SolPetti.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/sp_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.SolPetti</item>
+    </style>
+
+</resources>

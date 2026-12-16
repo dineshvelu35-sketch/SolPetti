@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SolPetti light palette (matches the reference Vocabulary UI) -->
+    <color name="sp_background">#F0ECE1</color>
+    <color name="sp_surface">#FFFFFF</color>
+    <color name="sp_surface_alt">#F6F3EA</color>
+    <color name="sp_primary">#94C2C2</color>
+    <color name="sp_primary_variant">#6FA3A3</color>
+    <color name="sp_on_primary">#1E1B16</color>
+    <color name="sp_border">#1E1B16</color>
+    <color name="sp_success">#ACD580</color>
+    <color name="sp_on_success">#223312</color>
+    <color name="sp_error">#F69585</color>
+    <color name="sp_on_error">#3A140C</color>
+    <color name="sp_text_primary">#1E1B16</color>
+    <color name="sp_text_secondary">#6B6559</color>
+    <color name="sp_text_disabled">#A8A196</color>
+    <color name="sp_divider">#E2DCCB</color>
+    <color name="sp_scrim">#66201D16</color>
+
+    <color name="sp_white">#FFFFFF</color>
+    <color name="sp_black">#1E1B16</color>
+    <color name="sp_transparent">#00000000</color>
+</resources>

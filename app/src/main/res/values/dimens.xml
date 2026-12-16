@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="sp_corner_radius">20dp</dimen>
+    <dimen name="sp_corner_radius_small">12dp</dimen>
+    <dimen name="sp_border_width">1.5dp</dimen>
+    <dimen name="sp_spacing_xs">4dp</dimen>
+    <dimen name="sp_spacing_sm">8dp</dimen>
+    <dimen name="sp_spacing_md">16dp</dimen>
+    <dimen name="sp_spacing_lg">24dp</dimen>
+    <dimen name="sp_spacing_xl">32dp</dimen>
+</resources>

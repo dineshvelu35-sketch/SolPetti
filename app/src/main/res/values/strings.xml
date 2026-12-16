@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SolPetti</string>
+    <string name="app_tagline">Tamil ↔ English Dictionary</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_dictionary">Dictionary</string>
+    <string name="nav_practice">Practice</string>
+    <string name="nav_saved">Saved</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Search -->
+    <string name="search_hint">Search Tamil or English…</string>
+    <string name="search_empty_title">No results found</string>
+    <string name="search_empty_body">Try another spelling, or search in the other language.</string>
+    <string name="search_suggestions_title">Did you mean?</string>
+    <string name="search_history_title">Recent searches</string>
+    <string name="search_clear_history">Clear history</string>
+
+    <!-- Word detail -->
+    <string name="word_play_pronunciation">Play pronunciation</string>
+    <string name="word_copy">Copy</string>
+    <string name="word_share">Share</string>
+    <string name="word_favourite">Favourite</string>
+    <string name="word_add_to_collection">Add to collection</string>
+    <string name="word_synonyms">Synonyms</string>
+    <string name="word_antonyms">Antonyms</string>
+    <string name="word_related">Related words</string>
+    <string name="word_example">Example</string>
+    <string name="word_part_of_speech">Part of speech</string>
+    <string name="word_no_data">No additional details are available for this word yet.</string>
+    <string name="word_copied_toast">Copied to clipboard</string>
+    <string name="tts_unavailable">Pronunciation isn\'t available on this device.</string>
+
+    <!-- Home -->
+    <string name="home_word_of_day">Word of the Day</string>
+    <string name="home_streak">%1$d day streak</string>
+    <string name="home_streak_label">Day streak</string>
+    <string name="home_continue_practice">Continue practice</string>
+    <string name="home_words_learned">Correct answers</string>
+    <string name="home_total_words">Dictionary words</string>
+    <string name="home_see_full_entry">See full entry</string>
+    <string name="error_dictionary_unavailable">The dictionary isn\'t available right now. Try restarting the app.</string>
+
+    <!-- Practice -->
+    <string name="practice_flashcards">Flashcards</string>
+    <string name="practice_quiz_ta_en">Tamil → English quiz</string>
+    <string name="practice_quiz_en_ta">English → Tamil quiz</string>
+    <string name="practice_fill_blank">Fill in the blank</string>
+    <string name="practice_revise_mistakes">Revise incorrect words</string>
+    <string name="practice_score">Score</string>
+    <string name="practice_streak">Streak</string>
+    <string name="practice_next_word">Next word</string>
+    <string name="practice_show_answer">Show answer</string>
+    <string name="practice_finish">Finish practice</string>
+    <string name="practice_correct">That’s correct!</string>
+    <string name="practice_incorrect">That’s incorrect</string>
+    <string name="practice_not_enough_words_title">Not enough words yet</string>
+    <string name="practice_not_enough_words_body">Favourite a few words or browse the dictionary first so SolPetti has enough material for this exercise.</string>
+    <string name="practice_results_title">Good effort!</string>
+    <string name="practice_your_average">Your average</string>
+    <string name="practice_reminder_prompt">Stay consistent by turning on reminders</string>
+
+    <!-- Saved -->
+    <string name="saved_favourites">Favourites</string>
+    <string name="saved_collections">Collections</string>
+    <string name="saved_history">History</string>
+    <string name="saved_new_collection">New collection</string>
+    <string name="saved_collection_name_hint">Collection name</string>
+    <string name="saved_empty_favourites">Words you favourite will appear here.</string>
+    <string name="saved_empty_collections">Create a collection to group words together.</string>
+    <string name="saved_empty_history">Words you search for will appear here.</string>
+    <string name="saved_delete_collection_confirm">Delete this collection? The words inside it will not be deleted.</string>
+
+    <!-- Settings -->
+    <string name="settings_language">App language</string>
+    <string name="settings_font_size">Font size</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_notifications">Daily word reminder</string>
+    <string name="settings_notification_time">Reminder time</string>
+    <string name="settings_pronunciation">Pronunciation (text-to-speech)</string>
+    <string name="settings_sound">Sound effects</string>
+    <string name="settings_vibration">Vibration</string>
+    <string name="settings_backup">Back up data</string>
+    <string name="settings_restore">Restore from backup</string>
+    <string name="settings_reset">Reset all app data</string>
+    <string name="settings_reset_confirm_title">Reset SolPetti?</string>
+    <string name="settings_reset_confirm_body">This clears favourites, collections, history and progress. The dictionary itself is not affected. This cannot be undone.</string>
+    <string name="settings_about">About SolPetti</string>
+    <string name="settings_backup_success">Backup saved</string>
+    <string name="settings_backup_failed">Backup could not be created</string>
+    <string name="settings_restore_success">Backup restored</string>
+    <string name="settings_restore_failed">That backup file couldn’t be read. It may be corrupted or from an incompatible version.</string>
+
+    <!-- About -->
+    <string name="about_version">Version %1$s</string>
+    <string name="about_dataset_heading">Dictionary dataset</string>
+    <string name="about_sources_heading">Sources &amp; licences</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_page_learn_title">Learn your way</string>
+    <string name="onboarding_page_learn_body">Flashcards, quizzes, and spaced repetition help new words stick.</string>
+    <string name="onboarding_page_offline_title">Always available</string>
+    <string name="onboarding_page_offline_body">The full dictionary and all practice features work offline, with no account needed.</string>
+
+    <!-- Common -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_save">Save</string>
+    <string name="action_retry">Retry</string>
+    <string name="permission_denied_notifications">Notifications are off. You can turn them on later from Settings.</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <!-- See backup_rules.xml for why this is domain="file" rather than domain="database": the
+         dictionary is copied into context.filesDir by DictionaryDatabaseProvider, not opened
+         via context.getDatabasePath(). -->
+    <cloud-backup>
+        <exclude domain="file" path="solpetti_dictionary.db" />
+        <exclude domain="file" path="solpetti_dictionary.version" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="solpetti_dictionary.db" />
+        <exclude domain="file" path="solpetti_dictionary.version" />
+    </device-transfer>
+</data-extraction-rules>

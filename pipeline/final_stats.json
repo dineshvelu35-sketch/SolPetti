@@ -1,0 +1,20 @@
+{
+  "total_rows": 395383,
+  "unique_headword_lang_pairs": 200202,
+  "unique_tamil_headwords": 123654,
+  "unique_english_headwords": 76548,
+  "rows_by_source": {
+    "tamil_lexicon": 153439,
+    "winslow": 82390,
+    "open_tamil": 37240,
+    "tamilvu_en": 58418,
+    "tamilvu_mono": 63896
+  },
+  "rows_by_lang": {
+    "ta": 299725,
+    "en": 95658
+  },
+  "rows_with_pos": 254513,
+  "rows_with_example": 97004,
+  "rows_with_transliteration": 187951
+}
