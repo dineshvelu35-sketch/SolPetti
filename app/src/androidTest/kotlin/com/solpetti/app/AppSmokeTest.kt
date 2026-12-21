@@ -271,6 +271,8 @@ class AppSmokeTest {
         passOnboardingIfShown()
         openMode(R.string.practice_fill_blank)
         assertTrue(playSession().size >= 4)
+        // The results screen has no bottom bar; "Finish practice" goes back to the practice list.
+        rule.onNodeWithText(s(R.string.practice_finish)).performClick()
         openMode(R.string.practice_flashcards)
         assertTrue(playSession().size >= 4)
     }
