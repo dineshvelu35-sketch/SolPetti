@@ -59,12 +59,23 @@ class DictionaryViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun submitSearchWithNoSelection() {
-        if (_uiState.value.query.isBlank()) return
-        viewModelScope.launch { container.userDataRepository.recordSearch(_uiState.value.query, null) }
+        val query = _uiState.value.query
+        if (query.isBlank()) return
+        viewModelScope.launch {
+            // Remember the best match too, so tapping this history entry later opens the word.
+            val best = _uiState.value.results.firstOrNull()
+                ?: container.dictionaryRepository.search(query).results.firstOrNull()
+            container.userDataRepository.recordSearch(query, best)
+        }
     }
 
-    fun onHistoryItemClick(item: SearchHistoryEntity) {
-        onQueryChange(item.query)
+    /** A recent search opens its word straight away (or the best match for older entries). */
+    fun onHistoryItemClick(item: SearchHistoryEntity, onOpenWord: (Long) -> Unit) {
+        item.resultWordId?.let { onOpenWord(it); return }
+        viewModelScope.launch {
+            val best = container.dictionaryRepository.search(item.query).results.firstOrNull()
+            if (best != null) onOpenWord(best.id) else onQueryChange(item.query)
+        }
     }
 
     fun clearHistory() {

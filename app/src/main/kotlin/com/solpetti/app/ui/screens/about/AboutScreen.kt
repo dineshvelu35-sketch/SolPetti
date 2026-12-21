@@ -1,7 +1,6 @@
 package com.solpetti.app.ui.screens.about
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,7 +39,7 @@ fun AboutScreen(container: AppContainer, onBack: () -> Unit) {
         value = runCatching { container.dictionaryRepository.getMeta() }.getOrNull()
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(SolPetti.colors.background).padding(16.dp)) {
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.action_cancel), tint = SolPetti.colors.textPrimary)

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,7 +45,10 @@ fun SolPettiBottomNavBar(
     modifier: Modifier = Modifier,
 ) {
     Surface(
+        // navigationBarsPadding keeps the bar above the gesture handle / 3-button bar; without it
+        // the bar sat underneath the system navigation and could not be tapped.
         modifier = modifier
+            .navigationBarsPadding()
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 10.dp),
         shape = RoundedCornerShape(50),
@@ -84,10 +88,11 @@ private fun NavItem(icon: ImageVector, label: String, selected: Boolean, onClick
             modifier = Modifier.padding(horizontal = if (selected) 16.dp else 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription = label, tint = colors.textPrimary, modifier = Modifier.size(22.dp))
+            val tint = if (selected) colors.onPrimary else colors.textPrimary
+            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
             if (selected) {
                 Box(modifier = Modifier.size(6.dp))
-                Text(label, color = colors.textPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
+                Text(label, color = tint, maxLines = 1, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
             }
         }
     }

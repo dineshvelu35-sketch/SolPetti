@@ -1,6 +1,5 @@
 package com.solpetti.app.ui.screens.onboarding
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,7 +52,7 @@ fun OnboardingScreen(container: AppContainer, onDone: () -> Unit) {
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(SolPetti.colors.background).padding(24.dp)) {
+    Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                 Column(

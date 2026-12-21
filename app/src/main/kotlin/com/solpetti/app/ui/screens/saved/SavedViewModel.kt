@@ -15,6 +15,8 @@ data class SavedUiState(
     val favorites: List<FavoriteEntity> = emptyList(),
     val collections: List<CollectionEntity> = emptyList(),
     val history: List<SearchHistoryEntity> = emptyList(),
+    /** Words in each collection, keyed by collection id. */
+    val collectionWords: Map<Long, List<com.solpetti.app.data.local.db.entity.CollectionWordCrossRef>> = emptyMap(),
 )
 
 class SavedViewModel(private val container: AppContainer) : ViewModel() {
@@ -33,6 +35,11 @@ class SavedViewModel(private val container: AppContainer) : ViewModel() {
             }
         }
         viewModelScope.launch {
+            container.userDataRepository.observeAllCollectionWords().collect { refs ->
+                _uiState.value = _uiState.value.copy(collectionWords = refs.groupBy { it.collectionId })
+            }
+        }
+        viewModelScope.launch {
             container.userDataRepository.observeHistory().collect { history ->
                 _uiState.value = _uiState.value.copy(history = history)
             }
@@ -46,6 +53,18 @@ class SavedViewModel(private val container: AppContainer) : ViewModel() {
 
     fun deleteCollection(id: Long) {
         viewModelScope.launch { container.userDataRepository.deleteCollection(id) }
+    }
+
+    fun removeFromCollection(collectionId: Long, wordId: Long) {
+        viewModelScope.launch { container.userDataRepository.removeFromCollection(collectionId, wordId) }
+    }
+
+    /** Opens a history entry: its saved word, or the best match for the query. */
+    fun resolveHistory(item: SearchHistoryEntity, onWord: (Long) -> Unit) {
+        item.resultWordId?.let { onWord(it); return }
+        viewModelScope.launch {
+            container.dictionaryRepository.search(item.query).results.firstOrNull()?.let { onWord(it.id) }
+        }
     }
 
     fun removeFavorite(wordId: Long, headword: String, lang: String) {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,7 +78,13 @@ fun PillButton(
         PillVariant.ERROR -> colors.error
         PillVariant.OUTLINE -> Color.Transparent
     }
-    val contentColor = colors.textPrimary
+    // Text on a coloured fill uses that fill's "on" colour, so it stays readable in dark mode.
+    val contentColor = when (variant) {
+        PillVariant.PRIMARY -> colors.onPrimary
+        PillVariant.SUCCESS -> colors.onSuccess
+        PillVariant.ERROR -> colors.onError
+        PillVariant.NEUTRAL, PillVariant.OUTLINE -> colors.textPrimary
+    }
     val animatedBg by animateColorAsState(background, label = "pillBg")
 
     Surface(
@@ -98,7 +105,14 @@ fun PillButton(
                 leadingIcon()
                 androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
             }
-            Text(text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text,
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -121,11 +135,16 @@ fun OptionPill(
         OptionState.CORRECT -> colors.success
         OptionState.INCORRECT_SELECTED -> colors.error
     }
+    val content = when (state) {
+        OptionState.CORRECT -> colors.onSuccess
+        OptionState.INCORRECT_SELECTED -> colors.onError
+        else -> colors.textPrimary
+    }
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(50),
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
+        shape = RoundedCornerShape(28.dp),
         color = background,
-        contentColor = colors.textPrimary,
+        contentColor = content,
         border = BorderStroke(1.5.dp, colors.border),
         onClick = onClick,
         enabled = enabled,
@@ -133,7 +152,7 @@ fun OptionPill(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (state == OptionState.CORRECT || state == OptionState.INCORRECT_SELECTED) {
@@ -144,7 +163,14 @@ fun OptionPill(
                 )
                 androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
             }
-            Text(text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text,
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.bodyLarge,
+                fontFamily = com.solpetti.app.ui.theme.scriptAwareFontFamily(text),
+                maxLines = 3,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
         }
     }
 }

@@ -1,13 +1,14 @@
 package com.solpetti.app.ui.nav
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -17,6 +18,7 @@ import androidx.navigation.navArgument
 import com.solpetti.app.R
 import com.solpetti.app.di.AppContainer
 import com.solpetti.app.domain.practice.PracticeMode
+import com.solpetti.app.ui.components.DoodleBackground
 import com.solpetti.app.ui.components.SolPettiBottomNavBar
 import com.solpetti.app.ui.components.SolPettiDestination
 import com.solpetti.app.ui.screens.about.AboutScreen
@@ -40,11 +42,11 @@ private object Routes {
     const val ABOUT = "about"
     const val WORD_DETAIL = "word/{wordId}"
     const val PRACTICE_SESSION = "practice_session/{mode}"
-    const val PRACTICE_RESULT = "practice_result/{correct}/{total}"
+    const val PRACTICE_RESULT = "practice_result/{mode}/{correct}/{total}"
 
     fun wordDetail(id: Long) = "word/$id"
     fun practiceSession(mode: PracticeMode) = "practice_session/${mode.name}"
-    fun practiceResult(correct: Int, total: Int) = "practice_result/$correct/$total"
+    fun practiceResult(mode: PracticeMode, correct: Int, total: Int) = "practice_result/${mode.name}/$correct/$total"
 }
 
 private val bottomNavRoutes = setOf(Routes.HOME, Routes.DICTIONARY, Routes.PRACTICE_HUB, Routes.SAVED, Routes.SETTINGS)
@@ -73,8 +75,30 @@ fun SolPettiNavHost(container: AppContainer, startAtOnboarding: Boolean, openWor
         SolPettiDestination.SETTINGS to stringResource(R.string.nav_settings),
     )
 
+    /**
+     * Switches bottom-nav tabs. Home is always the root of the back stack (onboarding pops
+     * itself), so tabs pop back to Home instead of the graph's start destination, which on a
+     * first run is the already-removed onboarding screen. That mismatch broke the Home button.
+     */
+    fun openTab(route: String) {
+        if (route == Routes.HOME) {
+            if (!navController.popBackStack(Routes.HOME, inclusive = false)) {
+                navController.navigate(Routes.HOME) { launchSingleTop = true }
+            }
+            return
+        }
+        navController.navigate(route) {
+            popUpTo(Routes.HOME) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+    DoodleBackground()
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         bottomBar = {
             if (currentRoute in bottomNavRoutes) {
                 val current = when (currentRoute) {
@@ -95,11 +119,7 @@ fun SolPettiNavHost(container: AppContainer, startAtOnboarding: Boolean, openWor
                             SolPettiDestination.SAVED -> Routes.SAVED
                             SolPettiDestination.SETTINGS -> Routes.SETTINGS
                         }
-                        navController.navigate(route) {
-                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
+                        openTab(route)
                     },
                 )
             }
@@ -108,7 +128,7 @@ fun SolPettiNavHost(container: AppContainer, startAtOnboarding: Boolean, openWor
         NavHost(
             navController = navController,
             startDestination = startRoute,
-            modifier = Modifier.padding(padding),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(Routes.ONBOARDING) {
                 OnboardingScreen(container) {
@@ -119,8 +139,8 @@ fun SolPettiNavHost(container: AppContainer, startAtOnboarding: Boolean, openWor
                 HomeScreen(
                     container = container,
                     onOpenWord = { id -> navController.navigate(Routes.wordDetail(id)) },
-                    onStartPractice = { navController.navigate(Routes.PRACTICE_HUB) },
-                    onOpenDictionary = { navController.navigate(Routes.DICTIONARY) },
+                    onStartPractice = { openTab(Routes.PRACTICE_HUB) },
+                    onOpenDictionary = { openTab(Routes.DICTIONARY) },
                 )
             }
             composable(Routes.DICTIONARY) {
@@ -156,7 +176,7 @@ fun SolPettiNavHost(container: AppContainer, startAtOnboarding: Boolean, openWor
                     mode = mode,
                     onClose = { navController.popBackStack(Routes.PRACTICE_HUB, inclusive = false) },
                     onComplete = { correct, total ->
-                        navController.navigate(Routes.practiceResult(correct, total)) {
+                        navController.navigate(Routes.practiceResult(mode, correct, total)) {
                             popUpTo(Routes.PRACTICE_HUB) { inclusive = false }
                         }
                     },
@@ -165,22 +185,29 @@ fun SolPettiNavHost(container: AppContainer, startAtOnboarding: Boolean, openWor
             composable(
                 Routes.PRACTICE_RESULT,
                 arguments = listOf(
+                    navArgument("mode") { type = androidx.navigation.NavType.StringType },
                     navArgument("correct") { type = androidx.navigation.NavType.IntType },
                     navArgument("total") { type = androidx.navigation.NavType.IntType },
                 ),
             ) { entry ->
                 val correct = entry.arguments?.getInt("correct") ?: 0
                 val total = entry.arguments?.getInt("total") ?: 0
+                val resultMode = runCatching { PracticeMode.valueOf(entry.arguments?.getString("mode").orEmpty()) }
+                    .getOrDefault(PracticeMode.FLASHCARDS)
                 PracticeResultScreen(
                     container = container,
                     correct = correct,
                     total = total,
                     onFinish = { navController.popBackStack(Routes.PRACTICE_HUB, inclusive = false) },
-                    onOpenReminderSettings = {
-                        navController.navigate(Routes.SETTINGS) { popUpTo(Routes.PRACTICE_HUB) { inclusive = false } }
+                    onOpenReminderSettings = { openTab(Routes.SETTINGS) },
+                    onNewSet = {
+                        navController.navigate(Routes.practiceSession(resultMode)) {
+                            popUpTo(Routes.PRACTICE_HUB) { inclusive = false }
+                        }
                     },
                 )
             }
         }
+    }
     }
 }

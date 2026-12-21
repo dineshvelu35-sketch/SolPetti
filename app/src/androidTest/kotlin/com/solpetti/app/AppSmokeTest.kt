@@ -17,6 +17,12 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.FixMethodOrder
@@ -180,5 +186,141 @@ class AppSmokeTest {
         tab(R.string.nav_saved)
         rule.waitUntilAtLeastOneExists(hasText("water"), long)
         org.junit.Assert.assertTrue(rule.onAllNodes(hasText(s(R.string.onboarding_skip))).fetchSemanticsNodes().isEmpty())
+    }
+
+    // ---- Practice: direction, no repeats, every mode completes ----
+
+    private fun isTamil(t: String) = t.any { it.code in 0x0B80..0x0BFF }
+
+    private fun exists(m: androidx.compose.ui.test.SemanticsMatcher) =
+        rule.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
+
+    private fun promptText(): String = rule.onAllNodes(hasAnyAncestor(hasTestTag("practice_prompt")), useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .firstNotNullOf { n -> n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }?.takeIf { it.isNotBlank() } }
+
+    private fun optionTexts(): List<String> = rule.onAllNodes(hasTestTag("quiz_option")).fetchSemanticsNodes()
+        .map { n -> n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty() }
+
+    /** Plays one whole session; returns the prompts it showed. [check] validates each question. */
+    private fun playSession(check: (prompt: String, options: List<String>) -> Unit = { _, _ -> }): List<String> {
+        val prompts = mutableListOf<String>()
+        repeat(15) {
+            rule.waitUntil(long) {
+                exists(hasTestTag("practice_new_set")) || exists(hasTestTag("practice_prompt"))
+            }
+            if (exists(hasTestTag("practice_new_set"))) return prompts
+            val prompt = promptText()
+            prompts += prompt
+            when {
+                exists(hasTestTag("quiz_option")) -> {
+                    val options = optionTexts()
+                    check(prompt, options)
+                    rule.onAllNodesWithTag("quiz_option").onFirst().performClick()
+                }
+                exists(hasTestTag("fill_input")) -> rule.onNodeWithText(s(R.string.practice_show_answer)).performClick()
+                else -> {
+                    rule.onNodeWithText(s(R.string.practice_flip_card)).performClick()
+                    rule.waitUntilAtLeastOneExists(hasText(s(R.string.practice_knew_it)), long)
+                    rule.onNodeWithText(s(R.string.practice_knew_it)).performClick()
+                }
+            }
+            rule.waitUntilAtLeastOneExists(hasTestTag("practice_next"), long)
+            rule.onNodeWithTag("practice_next").performClick()
+        }
+        rule.waitUntilAtLeastOneExists(hasTestTag("practice_new_set"), long)
+        return prompts
+    }
+
+    private fun openMode(label: Int) {
+        tab(R.string.nav_practice)
+        rule.waitUntilAtLeastOneExists(hasText(s(label)), long)
+        rule.onNodeWithText(s(label)).performClick()
+    }
+
+    @Test
+    fun g_tamilToEnglishQuizStaysInDirectionAndNextSetIsNew() {
+        passOnboardingIfShown()
+        openMode(R.string.practice_quiz_ta_en)
+        val directionCheck: (String, List<String>) -> Unit = { prompt, options ->
+            assertTrue("prompt should be Tamil: $prompt", isTamil(prompt))
+            assertEquals(4, options.size)
+            assertEquals(4, options.toSet().size)
+            options.forEach { assertTrue("option should be English: $it", !isTamil(it)) }
+        }
+        val first = playSession(directionCheck)
+        rule.onNodeWithTag("practice_new_set").performClick()
+        val second = playSession(directionCheck)
+        assertTrue(first.size >= 4 && second.size >= 4)
+        assertEquals(first.size, first.toSet().size)
+        assertTrue("next set repeated a word: ${first.intersect(second.toSet())}", first.intersect(second.toSet()).isEmpty())
+    }
+
+    @Test
+    fun h_englishToTamilQuizStaysInDirection() {
+        passOnboardingIfShown()
+        openMode(R.string.practice_quiz_en_ta)
+        playSession { prompt, options ->
+            assertTrue("prompt should be English: $prompt", !isTamil(prompt))
+            options.forEach { assertTrue("option should be Tamil: $it", isTamil(it)) }
+        }
+    }
+
+    @Test
+    fun i_fillBlankAndFlashcardsComplete() {
+        passOnboardingIfShown()
+        openMode(R.string.practice_fill_blank)
+        assertTrue(playSession().size >= 4)
+        openMode(R.string.practice_flashcards)
+        assertTrue(playSession().size >= 4)
+    }
+
+    // ---- Navigation, history, collections ----
+
+    @Test
+    fun j_homeButtonWorksFromDictionaryAndHistoryOpensWord() {
+        passOnboardingIfShown()
+        tab(R.string.nav_dictionary)
+        rule.waitUntilAtLeastOneExists(hasTestTag("search_field"), long)
+        tab(R.string.nav_home)
+        rule.waitUntilAtLeastOneExists(hasText(s(R.string.home_word_of_day)), long)
+
+        tab(R.string.nav_dictionary)
+        rule.waitUntilAtLeastOneExists(hasTestTag("search_field"), long)
+        rule.onNodeWithTag("search_field").performTextClearance()
+        // Test b searched and opened "water", so a recent search exists.
+        rule.waitUntilAtLeastOneExists(hasTestTag("history_row"), long)
+        rule.onAllNodesWithTag("history_row").onFirst().performClick()
+        rule.waitUntilAtLeastOneExists(hasContentDescription(s(R.string.word_favourite)), long)
+        Espresso.pressBack()
+    }
+
+    @Test
+    fun k_collectionWordOpensDetail() {
+        passOnboardingIfShown()
+        tab(R.string.nav_dictionary)
+        rule.waitUntilAtLeastOneExists(hasTestTag("search_field"), long)
+        search("tree")
+        rule.waitUntil(long) { rule.onAllNodesWithTag("word_row").fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodesWithTag("word_row").onFirst().performClick()
+        rule.waitUntilAtLeastOneExists(hasContentDescription(s(R.string.word_add_to_collection)), long)
+        rule.onNodeWithContentDescription(s(R.string.word_add_to_collection)).performClick()
+        rule.waitUntilAtLeastOneExists(hasSetTextAction(), long)
+        rule.onNode(hasSetTextAction()).performTextInput("Study")
+        rule.onNodeWithText(s(R.string.saved_new_collection)).performClick()
+        rule.onNodeWithText(s(R.string.action_ok)).performClick()
+        Espresso.pressBack()
+
+        tab(R.string.nav_saved)
+        rule.onNodeWithText(s(R.string.saved_collections)).performClick()
+        rule.waitUntilAtLeastOneExists(hasText("Study"), long)
+        rule.onNodeWithText("Study").performClick()
+        rule.waitUntilAtLeastOneExists(hasTestTag("collection_word"), long)
+        rule.onAllNodesWithTag("collection_word").onFirst().performClick()
+        rule.waitUntilAtLeastOneExists(hasContentDescription(s(R.string.word_favourite)), long)
+        // Share sheet opens and closes without leaving the app.
+        rule.onNodeWithContentDescription(s(R.string.word_share)).performClick()
+        rule.waitUntilAtLeastOneExists(hasTestTag("share_sheet"), long)
+        Espresso.pressBack()
     }
 }

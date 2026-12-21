@@ -1,9 +1,20 @@
 package com.solpetti.app.ui.screens.settings
 
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.clickable
 import android.app.TimePickerDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -65,11 +76,14 @@ fun SettingsScreen(container: AppContainer, onOpenAbout: () -> Unit) {
         uri?.let { viewModel.importBackup(it) }
     }
 
+    var showExploreApps by remember { mutableStateOf(false) }
+    if (showExploreApps) {
+        com.solpetti.app.ui.components.ExploreAppsDialog(onDismiss = { showExploreApps = false })
+    }
+
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(SolPetti.colors.background)
-            .padding(16.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -93,6 +107,10 @@ fun SettingsScreen(container: AppContainer, onOpenAbout: () -> Unit) {
 
                 SettingsRow(stringResource(R.string.settings_font_size)) {}
                 Slider(
+                    colors = androidx.compose.material3.SliderDefaults.colors(
+                        thumbColor = SolPetti.colors.primaryVariant,
+                        activeTrackColor = SolPetti.colors.primary,
+                    ),
                     value = settings.fontScale,
                     onValueChange = { viewModel.setFontScale(it) },
                     valueRange = 0.85f..1.4f,
@@ -126,7 +144,12 @@ fun SettingsScreen(container: AppContainer, onOpenAbout: () -> Unit) {
                                 false,
                             ).show()
                         }) {
-                            Text(String.format("%02d:%02d", settings.notificationHour, settings.notificationMinute))
+                            Text(
+                                java.time.LocalTime.of(settings.notificationHour, settings.notificationMinute)
+                                    .format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH)),
+                                color = SolPetti.colors.primaryVariant,
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
                     }
                 }
@@ -137,16 +160,34 @@ fun SettingsScreen(container: AppContainer, onOpenAbout: () -> Unit) {
         }
 
         item {
-            SolPettiCard(modifier = Modifier.fillMaxWidth()) {
-                TextButton(onClick = { exportLauncher.launch("solpetti_backup.json") }) { Text(stringResource(R.string.settings_backup)) }
-                TextButton(onClick = { importLauncher.launch(arrayOf("application/json")) }) { Text(stringResource(R.string.settings_restore)) }
-                TextButton(onClick = { viewModel.requestReset() }) { Text(stringResource(R.string.settings_reset)) }
+            SolPettiCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+                Text(
+                    stringResource(R.string.settings_share_section),
+                    modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = SolPetti.colors.textPrimary,
+                )
+                ActionRow(Icons.Filled.Share, stringResource(R.string.refer_friend), stringResource(R.string.refer_friend_desc)) {
+                    com.solpetti.app.share.Sharing.shareText(context, com.solpetti.app.share.Sharing.referText(context))
+                }
+                ActionRow(Icons.Filled.Apps, stringResource(R.string.explore_more_apps), stringResource(R.string.explore_more_apps_desc)) {
+                    showExploreApps = true
+                }
             }
         }
 
         item {
-            SolPettiCard(modifier = Modifier.fillMaxWidth()) {
-                TextButton(onClick = onOpenAbout) { Text(stringResource(R.string.settings_about)) }
+            SolPettiCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+                ActionRow(Icons.Filled.CloudUpload, stringResource(R.string.settings_backup)) { exportLauncher.launch("solpetti_backup.json") }
+                ActionRow(Icons.Filled.Restore, stringResource(R.string.settings_restore)) { importLauncher.launch(arrayOf("application/json")) }
+                ActionRow(Icons.Filled.DeleteForever, stringResource(R.string.settings_reset)) { viewModel.requestReset() }
+            }
+        }
+
+        item {
+            SolPettiCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
+                ActionRow(Icons.Filled.Info, stringResource(R.string.settings_about)) { onOpenAbout() }
             }
         }
 
@@ -180,8 +221,26 @@ fun SettingsScreen(container: AppContainer, onOpenAbout: () -> Unit) {
 }
 
 @Composable
+private fun ActionRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, subtitle: String? = null, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = SolPetti.colors.textPrimary)
+        Column(Modifier.weight(1f).padding(start = 16.dp)) {
+            Text(label, color = SolPetti.colors.textPrimary, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            subtitle?.let { Text(it, color = SolPetti.colors.textSecondary, style = MaterialTheme.typography.bodySmall) }
+        }
+        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = SolPetti.colors.textSecondary)
+    }
+}
+
+@Composable
 private fun SettingsRow(label: String, trailing: @Composable () -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = SolPetti.colors.textPrimary, style = MaterialTheme.typography.bodyLarge)
         trailing()
     }
@@ -190,7 +249,18 @@ private fun SettingsRow(label: String, trailing: @Composable () -> Unit) {
 @Composable
 private fun SettingsSwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     SettingsRow(label) {
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = androidx.compose.material3.SwitchDefaults.colors(
+                checkedTrackColor = SolPetti.colors.primary,
+                checkedThumbColor = SolPetti.colors.surface,
+                checkedBorderColor = SolPetti.colors.border,
+                uncheckedBorderColor = SolPetti.colors.border,
+                uncheckedThumbColor = SolPetti.colors.border,
+                uncheckedTrackColor = SolPetti.colors.surface,
+            ),
+        )
     }
 }
 

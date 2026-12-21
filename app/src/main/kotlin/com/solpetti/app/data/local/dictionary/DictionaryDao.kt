@@ -165,6 +165,21 @@ class DictionaryDao(private val context: Context) {
             }.getOrDefault(emptyList())
         }
 
+    /**
+     * Random words for one practice pool. The filters keep only entries that make a fair,
+     * readable question in that direction: e.g. Tamil-to-English needs a Tamil headword with a
+     * short English meaning (Tamil-only glosses are excluded, which used to mix languages).
+     */
+    suspend fun randomFromPool(pool: QuizPool, count: Int): List<WordEntry> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                db().rawQuery(
+                    "SELECT $wordColumns FROM word WHERE ${pool.where} ORDER BY RANDOM() LIMIT ?",
+                    arrayOf(count.toString()),
+                ).use { c -> c.mapAll { it.toWordEntry() } }
+            }.getOrDefault(emptyList())
+        }
+
     suspend fun getByIds(ids: List<Long>): List<WordEntry> = withContext(Dispatchers.IO) {
         if (ids.isEmpty()) return@withContext emptyList()
         runCatching {

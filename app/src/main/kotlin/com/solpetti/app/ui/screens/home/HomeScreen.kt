@@ -1,6 +1,10 @@
 package com.solpetti.app.ui.screens.home
 
-import androidx.compose.foundation.background
+import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,6 +47,15 @@ fun HomeScreen(
 ) {
     val viewModel: HomeViewModel = viewModel(factory = SolPettiViewModelFactory(container))
     val state by viewModel.uiState.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var showShareSheet by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var showExploreApps by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (showShareSheet) {
+        state.wordOfDay?.let { word ->
+            com.solpetti.app.ui.components.WordShareSheet(word, onDismiss = { showShareSheet = false }, onExploreApps = { showExploreApps = true })
+        }
+    }
+    if (showExploreApps) com.solpetti.app.ui.components.ExploreAppsDialog(onDismiss = { showExploreApps = false })
 
     if (state.loading) {
         FullScreenLoading(modifier = Modifier.fillMaxSize())
@@ -51,8 +64,7 @@ fun HomeScreen(
 
     LazyColumn(
         modifier = Modifier
-            .fillMaxSize()
-            .background(SolPetti.colors.background),
+            .fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -67,10 +79,14 @@ fun HomeScreen(
 
         item {
             state.stats?.let { stats ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    StatTile(label = stringRes(R.string.home_streak_label), value = stats.currentStreak.toString(), modifier = Modifier.weight(1f))
-                    StatTile(label = stringRes(R.string.home_words_learned), value = stats.totalCorrectAnswers.toString(), modifier = Modifier.weight(1f))
-                    StatTile(label = stringRes(R.string.home_total_words), value = state.totalWordCount.toString(), modifier = Modifier.weight(1f))
+                val fmt = java.text.NumberFormat.getIntegerInstance(java.util.Locale("en", "IN"))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min),
+                ) {
+                    StatTile(label = stringRes(R.string.home_streak_label), value = fmt.format(stats.currentStreak), modifier = Modifier.weight(1f).fillMaxHeight())
+                    StatTile(label = stringRes(R.string.home_words_learned), value = fmt.format(stats.totalCorrectAnswers), modifier = Modifier.weight(1f).fillMaxHeight())
+                    StatTile(label = stringRes(R.string.home_total_words), value = fmt.format(state.totalWordCount), modifier = Modifier.weight(1f).fillMaxHeight())
                 }
             }
         }
@@ -97,13 +113,23 @@ fun HomeScreen(
                                 Text(it, style = MaterialTheme.typography.bodyMedium, color = SolPetti.colors.textSecondary)
                             }
                             Spacer(Modifier.height(8.dp))
-                            word.primaryMeaning?.let {
-                                Text(it, style = MaterialTheme.typography.bodyLarge, color = SolPetti.colors.textPrimary)
+                            word.meaningEn?.let {
+                                Text(com.solpetti.app.domain.practice.MeaningText.short(it, 90), style = MaterialTheme.typography.bodyLarge, color = SolPetti.colors.textPrimary)
+                            }
+                            word.meaningTa?.let {
+                                Text(
+                                    it, style = MaterialTheme.typography.bodyLarge, color = SolPetti.colors.textPrimary, maxLines = 3,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    fontFamily = com.solpetti.app.ui.theme.SolPettiTamilFontFamily,
+                                )
                             }
                         }
                         Column {
                             IconButton(onClick = { viewModel.speakWordOfDay() }) {
                                 Icon(Icons.Filled.VolumeUp, contentDescription = stringRes(R.string.word_play_pronunciation), tint = SolPetti.colors.textPrimary)
+                            }
+                            IconButton(onClick = { showShareSheet = true }) {
+                                Icon(Icons.Filled.Share, contentDescription = stringRes(R.string.word_share), tint = SolPetti.colors.textPrimary)
                             }
                             IconButton(onClick = { viewModel.toggleFavoriteWordOfDay() }) {
                                 Icon(
@@ -130,6 +156,23 @@ fun HomeScreen(
                 PillButton(text = stringRes(R.string.nav_dictionary), onClick = onOpenDictionary, modifier = Modifier.weight(1f), variant = com.solpetti.app.ui.components.PillVariant.NEUTRAL)
             }
         }
+
+        item {
+            SolPettiCard(
+                modifier = Modifier.fillMaxWidth().clickable {
+                    com.solpetti.app.share.Sharing.shareText(context, com.solpetti.app.share.Sharing.referText(context), whatsappOnly = true)
+                },
+            ) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Share, contentDescription = null, tint = SolPetti.colors.textPrimary)
+                    Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                        Text(stringRes(R.string.refer_friend), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = SolPetti.colors.textPrimary)
+                        Text(stringRes(R.string.refer_friend_desc), style = MaterialTheme.typography.bodySmall, color = SolPetti.colors.textSecondary)
+                    }
+                    Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = SolPetti.colors.textSecondary)
+                }
+            }
+        }
     }
 }
 
@@ -138,7 +181,7 @@ private fun StatTile(label: String, value: String, modifier: Modifier = Modifier
     SolPettiCard(modifier = modifier) {
         Column {
             Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = SolPetti.colors.textPrimary)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = SolPetti.colors.textSecondary)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = SolPetti.colors.textSecondary, maxLines = 2)
         }
     }
 }

@@ -30,6 +30,25 @@ class DictionaryRepository(context: Context) {
 
     suspend fun getByIds(ids: List<Long>): List<WordEntry> = dao.getByIds(ids)
 
+    /**
+     * Up to [count] words from [pool] whose headword is not in [exclude] and not repeated
+     * within the result. Samples a few random batches so already-practised words are skipped.
+     */
+    suspend fun freshPoolWords(pool: com.solpetti.app.data.local.dictionary.QuizPool, count: Int, exclude: Set<String>): List<WordEntry> {
+        val picked = LinkedHashMap<String, WordEntry>()
+        repeat(4) {
+            if (picked.size >= count) return@repeat
+            for (w in dao.randomFromPool(pool, count * 3)) {
+                if (picked.size >= count) break
+                if (w.headword !in exclude && w.headword !in picked) picked[w.headword] = w
+            }
+        }
+        return picked.values.toList()
+    }
+
+    suspend fun poolWords(pool: com.solpetti.app.data.local.dictionary.QuizPool, count: Int): List<WordEntry> =
+        dao.randomFromPool(pool, count)
+
     suspend fun getRandomWords(count: Int, excludeIds: Set<Long> = emptySet()): List<WordEntry> =
         dao.getRandomWords(count, excludeIds)
 

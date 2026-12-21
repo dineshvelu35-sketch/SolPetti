@@ -57,6 +57,12 @@ interface CollectionDao {
     @Query("SELECT * FROM collection_word WHERE collectionId = :collectionId ORDER BY addedAt DESC")
     fun observeWordsInCollection(collectionId: Long): Flow<List<CollectionWordCrossRef>>
 
+    @Query("SELECT * FROM collection_word ORDER BY addedAt DESC")
+    fun observeAllCollectionWords(): Flow<List<CollectionWordCrossRef>>
+
+    @Query("DELETE FROM collection_word WHERE collectionId = :collectionId")
+    suspend fun deleteWordsOfCollection(collectionId: Long)
+
     @Query("SELECT DISTINCT collectionId FROM collection_word WHERE wordId = :wordId")
     suspend fun collectionIdsForWord(wordId: Long): List<Long>
 
@@ -138,10 +144,17 @@ interface ProgressDao {
     @Insert
     suspend fun insertAttempt(attempt: QuizAttemptEntity)
 
+    /** Words whose most recent attempt was wrong (answering one right takes it off the list). */
     @Query(
-        "SELECT * FROM quiz_attempt WHERE correct = 0 ORDER BY timestamp DESC LIMIT :limit",
+        "SELECT * FROM quiz_attempt a WHERE correct = 0 AND timestamp = " +
+            "(SELECT MAX(b.timestamp) FROM quiz_attempt b WHERE b.wordId = a.wordId) " +
+            "ORDER BY timestamp DESC LIMIT :limit",
     )
     suspend fun recentIncorrect(limit: Int): List<QuizAttemptEntity>
+
+    /** Every headword already used in practice, so new sessions never repeat one. */
+    @Query("SELECT DISTINCT headword FROM quiz_attempt")
+    suspend fun practisedHeadwords(): List<String>
 
     @Query("DELETE FROM quiz_attempt")
     suspend fun clearAttempts()

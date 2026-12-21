@@ -1,7 +1,6 @@
 package com.solpetti.app.ui.screens.worddetail
 
 import android.content.Intent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -59,13 +58,14 @@ fun WordDetailScreen(container: AppContainer, wordId: Long, onBack: () -> Unit) 
     val clipboard = LocalClipboardManager.current
     var showCollectionDialog by remember { mutableStateOf(false) }
     var newCollectionName by remember { mutableStateOf("") }
+    var showShareSheet by remember { mutableStateOf(false) }
+    var showExploreApps by remember { mutableStateOf(false) }
 
     androidx.compose.runtime.LaunchedEffect(wordId) { viewModel.load(wordId) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SolPetti.colors.background)
             .padding(16.dp),
     ) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -91,8 +91,13 @@ fun WordDetailScreen(container: AppContainer, wordId: Long, onBack: () -> Unit) 
                                 Text(it, style = MaterialTheme.typography.labelLarge, color = SolPetti.colors.primaryVariant, fontWeight = FontWeight.SemiBold)
                             }
                             Spacer(Modifier.height(12.dp))
-                            word.primaryMeaning?.let {
+                            // Show every meaning we have (English and Tamil), not just the first.
+                            word.meaningEn?.let {
                                 Text(it, style = MaterialTheme.typography.bodyLarge, color = SolPetti.colors.textPrimary)
+                            }
+                            word.meaningTa?.let {
+                                if (word.meaningEn != null) Spacer(Modifier.height(8.dp))
+                                Text(it, style = MaterialTheme.typography.bodyLarge, color = SolPetti.colors.textPrimary, fontFamily = com.solpetti.app.ui.theme.SolPettiTamilFontFamily)
                             }
                             val example = word.exampleEn ?: word.exampleTa
                             if (!example.isNullOrBlank()) {
@@ -103,13 +108,9 @@ fun WordDetailScreen(container: AppContainer, wordId: Long, onBack: () -> Unit) 
 
                             Spacer(Modifier.height(16.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                IconButton(onClick = {
-                                    val send = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, viewModel.shareText())
-                                    }
-                                    context.startActivity(Intent.createChooser(send, null))
-                                }) { Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.word_share), tint = SolPetti.colors.textPrimary) }
+                                IconButton(onClick = { showShareSheet = true }) {
+                                    Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.word_share), tint = SolPetti.colors.textPrimary)
+                                }
 
                                 IconButton(onClick = { viewModel.speak() }) {
                                     Icon(Icons.Filled.VolumeUp, contentDescription = stringResource(R.string.word_play_pronunciation), tint = SolPetti.colors.textPrimary)
@@ -131,7 +132,10 @@ fun WordDetailScreen(container: AppContainer, wordId: Long, onBack: () -> Unit) 
                                     )
                                 }
 
-                                IconButton(onClick = { clipboard.setText(AnnotatedString(viewModel.copyText())) }) {
+                                IconButton(onClick = {
+                                    clipboard.setText(AnnotatedString(viewModel.copyText()))
+                                    android.widget.Toast.makeText(context, R.string.word_copied_toast, android.widget.Toast.LENGTH_SHORT).show()
+                                }) {
                                     Icon(Icons.Filled.ContentCopy, contentDescription = stringResource(R.string.word_copy), tint = SolPetti.colors.textPrimary)
                                 }
                             }
@@ -194,5 +198,18 @@ fun WordDetailScreen(container: AppContainer, wordId: Long, onBack: () -> Unit) 
                 }
             },
         )
+    }
+
+    if (showShareSheet) {
+        state.primary?.let { word ->
+            com.solpetti.app.ui.components.WordShareSheet(
+                word = word,
+                onDismiss = { showShareSheet = false },
+                onExploreApps = { showExploreApps = true },
+            )
+        }
+    }
+    if (showExploreApps) {
+        com.solpetti.app.ui.components.ExploreAppsDialog(onDismiss = { showExploreApps = false })
     }
 }

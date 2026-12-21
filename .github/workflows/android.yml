@@ -7,6 +7,10 @@ on:
     branches: [ main ]
   workflow_dispatch: {}
 
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -29,6 +33,13 @@ jobs:
         with:
           name: unit-test-reports
           path: app/build/reports/tests/testDebugUnitTest/
+      # Keep the same debug keystore across runs so each new sideload APK installs as an
+      # update over the previous one (a new key would force an uninstall and wipe user data).
+      - name: Restore sideload signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: solpetti-sideload-debug-keystore-v1
       - name: Build debug APK, unsigned release AAB, sideload release APK
         run: |
           ./gradlew assembleDebug bundleRelease --stacktrace
@@ -104,16 +115,23 @@ jobs:
         with:
           name: solpetti-release-aab-unsigned
           path: out/aab
-      - name: Create or update GitHub Release v1.0.0
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: app/build.gradle.kts
+          path: src
+      - name: Create or update the GitHub Release for this version
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp out/apk/*.apk SolPetti-v1.0.0.apk
-          cp out/aab/*.aab SolPetti-v1.0.0-unsigned.aab
-          ls -la SolPetti-v1.0.0*
-          NOTES="SolPetti 1.0.0 - offline Tamil/English dictionary. APK: install directly on Android 8.0+. AAB: unsigned, sign with your upload key before Play Store submission. Built from ${GITHUB_SHA}."
-          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload v1.0.0 SolPetti-v1.0.0.apk SolPetti-v1.0.0-unsigned.aab --clobber --repo "$GITHUB_REPOSITORY"
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' src/app/build.gradle.kts)
+          TAG="v$VERSION"
+          cp out/apk/*.apk "SolPetti-$TAG.apk"
+          cp out/apk/*.apk SolPetti.apk   # fixed name: releases/latest/download/SolPetti.apk
+          cp out/aab/*.aab "SolPetti-$TAG-unsigned.aab"
+          ls -la SolPetti*
+          NOTES="SolPetti $VERSION - offline Tamil/English dictionary. APK: install directly on Android 8.0+. AAB: unsigned, sign with your upload key before Play Store submission. Built from ${GITHUB_SHA}."
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "SolPetti-$TAG.apk" SolPetti.apk "SolPetti-$TAG-unsigned.aab" --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create v1.0.0 SolPetti-v1.0.0.apk SolPetti-v1.0.0-unsigned.aab --target "$GITHUB_SHA" --title "SolPetti v1.0.0" --notes "$NOTES" --repo "$GITHUB_REPOSITORY"
+            gh release create "$TAG" "SolPetti-$TAG.apk" SolPetti.apk "SolPetti-$TAG-unsigned.aab" --target "$GITHUB_SHA" --latest --title "SolPetti $TAG" --notes "$NOTES" --repo "$GITHUB_REPOSITORY"
           fi

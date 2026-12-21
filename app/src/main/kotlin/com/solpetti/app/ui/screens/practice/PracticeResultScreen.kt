@@ -1,6 +1,7 @@
 package com.solpetti.app.ui.screens.practice
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,7 @@ fun PracticeResultScreen(
     total: Int,
     onFinish: () -> Unit,
     onOpenReminderSettings: () -> Unit,
+    onNewSet: () -> Unit,
 ) {
     val homeViewModel: HomeViewModel = viewModel(factory = SolPettiViewModelFactory(container))
     val homeState by homeViewModel.uiState.collectAsState()
@@ -45,11 +47,11 @@ fun PracticeResultScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SolPetti.colors.background)
-            .padding(24.dp),
+            .verticalScroll(androidx.compose.foundation.rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(48.dp))
+        Spacer(Modifier.height(24.dp))
         Text(
             stringResource(R.string.practice_results_title),
             style = MaterialTheme.typography.headlineMedium,
@@ -85,6 +87,14 @@ fun PracticeResultScreen(
             )
         }
         Spacer(Modifier.height(24.dp))
-        PillButton(text = stringResource(R.string.practice_finish), onClick = onFinish, modifier = Modifier.fillMaxWidth())
+        // A brand-new set: words already practised are skipped, so nothing repeats.
+        PillButton(text = stringResource(R.string.practice_new_set), onClick = onNewSet, modifier = Modifier.fillMaxWidth().testTag("practice_new_set"))
+        Spacer(Modifier.height(12.dp))
+        PillButton(
+            text = stringResource(R.string.practice_finish),
+            onClick = onFinish,
+            variant = com.solpetti.app.ui.components.PillVariant.NEUTRAL,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }

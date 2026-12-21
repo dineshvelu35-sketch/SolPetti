@@ -1,74 +1,168 @@
 package com.solpetti.app.domain.practice
 
 import com.solpetti.app.data.local.dictionary.WordEntry
+import kotlin.random.Random
 
 enum class PracticeMode { FLASHCARDS, QUIZ_TA_EN, QUIZ_EN_TA, FILL_BLANK, REVISION }
 
-/** One practice question: a prompt to show and, for multiple-choice modes, the shuffled option
- * list plus which one is correct. Built by [QuestionBuilder], which is pure/stateless so it can
- * be unit-tested without Android. */
+/** What the learner is asked to do. The UI picks the instruction text from this. */
+enum class QuestionKind {
+    /** Flip a card, then say whether you knew it. */
+    FLASHCARD,
+
+    /** Tamil word shown, pick the English meaning. */
+    TA_TO_EN,
+
+    /** English word shown, pick the Tamil meaning. */
+    EN_TO_TA,
+
+    /** Tamil sentence with a gap, pick the missing Tamil word. */
+    FILL_TAMIL_SENTENCE,
+
+    /** Tamil meaning shown, type the English word using the letter pattern. */
+    FILL_ENGLISH_SPELLING,
+}
+
+/**
+ * One practice question. [options] is empty for flashcards and typed answers.
+ * [sentence] holds the gapped sentence (fill-in modes), [clue] a helper meaning,
+ * [fullSentence] the sentence with the answer put back (shown after answering).
+ */
 data class PracticeQuestion(
     val word: WordEntry,
-    val prompt: String,
-    val options: List<String>,
-    val correctAnswer: String,
     val mode: PracticeMode,
-)
+    val kind: QuestionKind,
+    val prompt: String,
+    val promptSub: String? = null,
+    val options: List<String> = emptyList(),
+    val correctAnswer: String,
+    val clue: String? = null,
+    val sentence: String? = null,
+    val fullSentence: String? = null,
+) {
+    val isTyped: Boolean get() = kind == QuestionKind.FILL_ENGLISH_SPELLING
+    val isChoice: Boolean get() = options.isNotEmpty()
+}
 
-/** Builds practice questions and multiple-choice distractors from a target word plus a pool of
- * "other" words to draw wrong answers from. No Android dependency - pure data in, data out. */
+/** Builds questions from dictionary rows. Pure Kotlin, so it is unit-tested without Android. */
 object QuestionBuilder {
 
-    fun buildQuestion(word: WordEntry, distractorPool: List<WordEntry>, mode: PracticeMode, random: kotlin.random.Random = kotlin.random.Random): PracticeQuestion {
-        return when (mode) {
-            PracticeMode.QUIZ_TA_EN, PracticeMode.REVISION -> {
-                val prompt = word.primaryMeaning ?: word.headword
-                val correct = word.headword
-                val distractors = pickDistractors(word, distractorPool, random) { it.headword }
-                PracticeQuestion(word, prompt, shuffle(correct, distractors, random), correct, mode)
-            }
-            PracticeMode.QUIZ_EN_TA -> {
-                val prompt = word.headword
-                val correct = word.primaryMeaning ?: word.headword
-                val distractors = pickDistractors(word, distractorPool, random) { it.primaryMeaning ?: it.headword }
-                PracticeQuestion(word, prompt, shuffle(correct, distractors, random), correct, mode)
-            }
-            PracticeMode.FLASHCARDS -> {
-                PracticeQuestion(word, word.headword, emptyList(), word.primaryMeaning ?: "", mode)
-            }
-            PracticeMode.FILL_BLANK -> {
-                val sentence = word.exampleEn ?: word.exampleTa
-                val prompt = sentence?.let { blankOutWord(it, word.headword) } ?: word.primaryMeaning.orEmpty()
-                PracticeQuestion(word, prompt, emptyList(), word.headword, mode)
-            }
-        }
+    const val BLANK = "______"
+
+    fun taToEn(word: WordEntry, pool: List<WordEntry>, mode: PracticeMode, random: Random = Random): PracticeQuestion {
+        val correct = MeaningText.short(word.meaningEn.orEmpty())
+        val distractors = pickDistractors(word, correct, pool, random) { MeaningText.short(it.meaningEn.orEmpty()) }
+        return PracticeQuestion(
+            word = word, mode = mode, kind = QuestionKind.TA_TO_EN,
+            prompt = word.headword, promptSub = word.transliteration,
+            options = (distractors + correct).shuffled(random), correctAnswer = correct,
+        )
     }
 
-    private fun pickDistractors(word: WordEntry, pool: List<WordEntry>, random: kotlin.random.Random, keyOf: (WordEntry) -> String): List<String> {
-        val ownKey = keyOf(word)
-        return pool
-            .asSequence()
-            .filter { it.id != word.id }
-            .map(keyOf)
-            .filter { it.isNotBlank() && it != ownKey }
-            .distinct()
-            .shuffled(random)
-            .take(3)
-            .toList()
+    fun enToTa(word: WordEntry, pool: List<WordEntry>, mode: PracticeMode, random: Random = Random): PracticeQuestion {
+        val correct = MeaningText.short(word.meaningTa.orEmpty())
+        val distractors = pickDistractors(word, correct, pool, random) { MeaningText.short(it.meaningTa.orEmpty()) }
+        return PracticeQuestion(
+            word = word, mode = mode, kind = QuestionKind.EN_TO_TA,
+            prompt = word.headword,
+            options = (distractors + correct).shuffled(random), correctAnswer = correct,
+        )
     }
 
-    private fun shuffle(correct: String, distractors: List<String>, random: kotlin.random.Random): List<String> =
-        (distractors + correct).shuffled(random)
+    fun flashcard(word: WordEntry, mode: PracticeMode): PracticeQuestion {
+        val meaning = if (word.lang == "ta") word.meaningEn ?: word.meaningTa else word.meaningTa ?: word.meaningEn
+        val example = word.exampleTa?.let { MeaningText.cleanSentence(it) }?.takeIf { it.contains(word.headword) }
+        return PracticeQuestion(
+            word = word, mode = mode, kind = QuestionKind.FLASHCARD,
+            prompt = word.headword, promptSub = word.transliteration,
+            correctAnswer = MeaningText.short(meaning.orEmpty(), maxLen = 90),
+            fullSentence = example,
+        )
+    }
+
+    /** Returns null when the word's example sentence doesn't actually contain the word. */
+    fun fillTamilSentence(word: WordEntry, pool: List<WordEntry>, random: Random = Random): PracticeQuestion? {
+        val sentence = MeaningText.cleanSentence(word.exampleTa ?: return null)
+        val gapped = blankOutWord(sentence, word.headword)
+        if (gapped == sentence) return null
+        val distractors = pool.asSequence()
+            .map { it.headword }
+            .filter { it != word.headword && !sentence.contains(it) && it.length in 2..14 }
+            .distinct().shuffled(random).take(3).toList()
+        if (distractors.size < 3) return null
+        return PracticeQuestion(
+            word = word, mode = PracticeMode.FILL_BLANK, kind = QuestionKind.FILL_TAMIL_SENTENCE,
+            prompt = gapped, options = (distractors + word.headword).shuffled(random),
+            correctAnswer = word.headword, clue = MeaningText.short(word.meaningEn.orEmpty()),
+            sentence = gapped, fullSentence = sentence,
+        )
+    }
+
+    fun fillEnglishSpelling(word: WordEntry): PracticeQuestion = PracticeQuestion(
+        word = word, mode = PracticeMode.FILL_BLANK, kind = QuestionKind.FILL_ENGLISH_SPELLING,
+        prompt = MeaningText.short(word.meaningTa.orEmpty()),
+        correctAnswer = word.headword.lowercase(),
+        clue = letterPattern(word.headword, revealed = 1),
+    )
+
+    /** "w _ _ _ r": first [revealed] letters and the last letter shown, the rest hidden. */
+    fun letterPattern(answer: String, revealed: Int): String {
+        val a = answer.lowercase()
+        return a.mapIndexed { i, ch ->
+            if (i < revealed || i == a.lastIndex || !ch.isLetter()) ch.toString() else "_"
+        }.joinToString(" ")
+    }
+
+    private fun pickDistractors(
+        word: WordEntry,
+        correct: String,
+        pool: List<WordEntry>,
+        random: Random,
+        keyOf: (WordEntry) -> String,
+    ): List<String> = pool.asSequence()
+        .filter { it.id != word.id && it.headword != word.headword }
+        .map(keyOf)
+        .filter { it.isNotBlank() && !it.equals(correct, ignoreCase = true) }
+        .distinct().shuffled(random).take(3).toList()
 
     /** Replaces the first case-insensitive occurrence of [headword] in [sentence] with a blank. */
     fun blankOutWord(sentence: String, headword: String): String {
         if (headword.isBlank()) return sentence
         val idx = sentence.indexOf(headword, ignoreCase = true)
         if (idx < 0) return sentence
-        return sentence.substring(0, idx) + "_____" + sentence.substring(idx + headword.length)
+        return sentence.substring(0, idx) + BLANK + sentence.substring(idx + headword.length)
     }
 
-    /** Fill-in-the-blank answers are checked loosely: trimmed, case-insensitive. */
+    /** Typed answers are checked loosely: trimmed, case-insensitive. */
     fun isFillBlankCorrect(userAnswer: String, correct: String): Boolean =
         userAnswer.trim().equals(correct.trim(), ignoreCase = true)
+}
+
+/** Tidies raw dictionary text into short, readable answer options. */
+object MeaningText {
+    private val brackets = Regex("""\([^)]*\)|\[[^\]]*]""")
+    private val trailingTags = Regex("""\s+(Colloq|Loc|Chr|Mod|W)\.?\s*$""")
+
+    fun short(text: String, maxLen: Int = 48): String {
+        val firstSense = text.replace(brackets, " ").split(';').first()
+        val parts = firstSense.split(',').map { it.trim().trimEnd('.', ':') }.filter { it.isNotBlank() }
+        if (parts.isEmpty()) return text.trim().take(maxLen)
+        val out = StringBuilder(parts.first())
+        for (p in parts.drop(1)) {
+            if (out.length + p.length + 2 > maxLen) break
+            out.append(", ").append(p)
+        }
+        val s = out.toString().replace(Regex("\\s+"), " ").trim()
+        return if (s.length > maxLen) s.take(maxLen - 1).trimEnd() + "…" else s
+    }
+
+    /** Tamil Lexicon examples look like "gloss. sentence (source 12)". Keep just the sentence. */
+    fun cleanSentence(raw: String): String {
+        var s = raw.trim()
+        val dot = s.indexOf(". ")
+        if (dot in 1 until s.length - 2) s = s.substring(dot + 2)
+        s = s.replace(brackets, " ")
+        repeat(2) { s = s.replace(trailingTags, "") }
+        return s.replace(Regex("\\s+"), " ").trim().trimEnd(',', ';')
+    }
 }

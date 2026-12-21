@@ -54,7 +54,12 @@ class UserDataRepository(context: Context) {
         collectionDao.createCollection(CollectionEntity(name = name, createdAt = System.currentTimeMillis()))
     }
 
-    suspend fun deleteCollection(id: Long) = withContext(Dispatchers.IO) { collectionDao.deleteCollection(id) }
+    suspend fun deleteCollection(id: Long) = withContext(Dispatchers.IO) {
+        collectionDao.deleteWordsOfCollection(id)
+        collectionDao.deleteCollection(id)
+    }
+
+    fun observeAllCollectionWords(): Flow<List<CollectionWordCrossRef>> = collectionDao.observeAllCollectionWords()
 
     suspend fun addToCollection(collectionId: Long, word: WordEntry) = withContext(Dispatchers.IO) {
         collectionDao.addWordToCollection(
@@ -113,6 +118,10 @@ class UserDataRepository(context: Context) {
     suspend fun getDueWords(limit: Int = 20): List<Long> = withContext(Dispatchers.IO) {
         val today = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
         progressDao.getDue(today, limit).map { it.wordId }
+    }
+
+    suspend fun practisedHeadwords(): Set<String> = withContext(Dispatchers.IO) {
+        progressDao.practisedHeadwords().toHashSet()
     }
 
     suspend fun recentIncorrectWordIds(limit: Int = 30): List<Long> = withContext(Dispatchers.IO) {

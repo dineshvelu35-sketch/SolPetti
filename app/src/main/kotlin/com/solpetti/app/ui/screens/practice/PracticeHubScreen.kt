@@ -1,6 +1,5 @@
 package com.solpetti.app.ui.screens.practice
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -10,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Style
@@ -32,18 +33,16 @@ import com.solpetti.app.ui.theme.SolPetti
 @Composable
 fun PracticeHubScreen(onSelectMode: (PracticeMode) -> Unit) {
     val modes = listOf(
-        Triple(PracticeMode.FLASHCARDS, stringResource(R.string.practice_flashcards), Icons.Filled.Style),
-        Triple(PracticeMode.QUIZ_TA_EN, stringResource(R.string.practice_quiz_ta_en), Icons.Filled.Translate),
-        Triple(PracticeMode.QUIZ_EN_TA, stringResource(R.string.practice_quiz_en_ta), Icons.Filled.Translate),
-        Triple(PracticeMode.FILL_BLANK, stringResource(R.string.practice_fill_blank), Icons.Filled.EditNote),
-        Triple(PracticeMode.REVISION, stringResource(R.string.practice_revise_mistakes), Icons.Filled.History),
+        ModeInfo(PracticeMode.FLASHCARDS, stringResource(R.string.practice_flashcards), stringResource(R.string.practice_flashcards_desc), Icons.Filled.Style),
+        ModeInfo(PracticeMode.QUIZ_TA_EN, stringResource(R.string.practice_quiz_ta_en), stringResource(R.string.practice_quiz_ta_en_desc), Icons.Filled.Translate),
+        ModeInfo(PracticeMode.QUIZ_EN_TA, stringResource(R.string.practice_quiz_en_ta), stringResource(R.string.practice_quiz_en_ta_desc), Icons.Filled.Translate),
+        ModeInfo(PracticeMode.FILL_BLANK, stringResource(R.string.practice_fill_blank), stringResource(R.string.practice_fill_blank_desc), Icons.Filled.EditNote),
+        ModeInfo(PracticeMode.REVISION, stringResource(R.string.practice_revise_mistakes), stringResource(R.string.practice_revise_desc), Icons.Filled.History),
     )
 
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(SolPetti.colors.background)
-            .padding(16.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -54,14 +53,16 @@ fun PracticeHubScreen(onSelectMode: (PracticeMode) -> Unit) {
                 color = SolPetti.colors.textPrimary,
             )
         }
-        items(modes) { (mode, label, icon) ->
-            ModeTile(label, icon) { onSelectMode(mode) }
+        items(modes) { info ->
+            ModeTile(info.label, info.description, info.icon) { onSelectMode(info.mode) }
         }
     }
 }
 
+private data class ModeInfo(val mode: PracticeMode, val label: String, val description: String, val icon: ImageVector)
+
 @Composable
-private fun ModeTile(label: String, icon: ImageVector, onClick: () -> Unit) {
+private fun ModeTile(label: String, description: String, icon: ImageVector, onClick: () -> Unit) {
     SolPettiCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -71,8 +72,20 @@ private fun ModeTile(label: String, icon: ImageVector, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Icon(icon, contentDescription = null, tint = SolPetti.colors.textPrimary)
-            Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = SolPetti.colors.textPrimary)
+            androidx.compose.material3.Surface(
+                shape = androidx.compose.foundation.shape.CircleShape,
+                color = SolPetti.colors.primary,
+                modifier = Modifier.size(44.dp),
+            ) {
+                androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, tint = SolPetti.colors.onPrimary)
+                }
+            }
+            androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = SolPetti.colors.textPrimary)
+                Text(description, style = MaterialTheme.typography.bodySmall, color = SolPetti.colors.textSecondary)
+            }
+            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = SolPetti.colors.textSecondary)
         }
     }
 }

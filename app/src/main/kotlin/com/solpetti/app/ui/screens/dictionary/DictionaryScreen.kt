@@ -1,6 +1,5 @@
 package com.solpetti.app.ui.screens.dictionary
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,7 +53,6 @@ fun DictionaryScreen(container: AppContainer, onOpenWord: (Long) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SolPetti.colors.background)
             .padding(16.dp),
     ) {
         OutlinedTextField(
@@ -95,7 +93,7 @@ fun DictionaryScreen(container: AppContainer, onOpenWord: (Long) -> Unit) {
         when {
             state.query.isBlank() -> HistorySection(
                 history = state.history,
-                onClickItem = viewModel::onHistoryItemClick,
+                onClickItem = { item -> viewModel.onHistoryItemClick(item, onOpenWord) },
                 onClear = viewModel::clearHistory,
                 onDelete = viewModel::deleteHistoryItem,
             )
@@ -155,16 +153,18 @@ private fun HistorySection(
                 Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.search_clear_history))
             }
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
             items(history, key = { it.id }) { item ->
-                SolPettiCard(modifier = Modifier.fillMaxWidth()) {
+                SolPettiCard(
+                    modifier = Modifier.fillMaxWidth().testTag("history_row").clickable { onClickItem(item) },
+                    contentPadding = PaddingValues(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(0.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     ) {
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                             Icon(Icons.Filled.History, contentDescription = null, tint = SolPetti.colors.textSecondary)
                             Text(
                                 item.query,
