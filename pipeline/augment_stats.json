@@ -1,0 +1,26 @@
+{
+  "filled_transliterations": 111774,
+  "wiktionary_tamil": 9560,
+  "translation_english": 5205,
+  "translation_tamil_new": 3010,
+  "word_count": 413158,
+  "unique_tamil_headwords": 127684,
+  "unique_english_headwords": 78117,
+  "simple_meaning_rows": 17775,
+  "build_version": "2",
+  "check_நடிகர்": [
+    "actor"
+  ],
+  "check_மடிக்கணினி": [
+    "laptop, laptop computer"
+  ],
+  "check_கணினி": [
+    "computer (device)"
+  ],
+  "check_அம்மா": [
+    "mother; matron, lady; respectful term of address for any woman older than oneself; madam"
+  ],
+  "check_சாப்பாடு": [
+    "food, meal"
+  ]
+}
