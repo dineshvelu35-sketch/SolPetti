@@ -1,0 +1,57 @@
+name: Update dictionary (Wiktionary)
+
+# Adds everyday words with simple meanings from Wiktionary (kaikki.org extract, CC BY-SA 4.0)
+# to the bundled dictionary and commits the rebuilt asset. Raw downloads are never committed.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [ main ]
+    paths:
+      - pipeline/augment_wiktionary.py
+      - pipeline/tanglish.py
+      - .github/workflows/dictionary.yml
+
+permissions:
+  contents: write
+
+jobs:
+  augment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tanglish key tests
+        run: python3 pipeline/tests/test_tanglish.py
+      - name: Download Wiktionary data
+        run: |
+          set -o pipefail
+          mkdir -p /tmp/wk
+          # Tamil entries (per-language file; falls back to the raw dump below if it's gone).
+          curl -fL --retry 3 -o /tmp/wk/ta.jsonl https://kaikki.org/dictionary/Tamil/kaikki.org-dictionary-Tamil.jsonl || rm -f /tmp/wk/ta.jsonl
+          # English entries that list a Tamil translation, plus Tamil entries, streamed from the raw dump.
+          curl -fL --retry 3 https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz | gunzip \
+            | tee >(grep -F '"lang_code": "ta"' > /tmp/wk/ta_raw.jsonl) \
+            | grep -F '"lang_code": "en"' | grep -F '"code": "ta"' > /tmp/wk/trans.jsonl
+          sleep 5
+          [ -s /tmp/wk/ta.jsonl ] || mv /tmp/wk/ta_raw.jsonl /tmp/wk/ta.jsonl
+          wc -l /tmp/wk/*.jsonl; ls -la /tmp/wk
+      - name: Rebuild dictionary
+        run: |
+          gunzip -c app/src/main/assets/solpetti_dictionary.bin > /tmp/wk/dict.db
+          python3 pipeline/augment_wiktionary.py --db /tmp/wk/dict.db --tamil /tmp/wk/ta.jsonl --trans /tmp/wk/trans.jsonl --stats pipeline/augment_stats.json
+          python3 - <<'PY'
+          import json, sys
+          s = json.load(open('pipeline/augment_stats.json'))
+          # Refuse to ship if the download came back thin.
+          if s.get('wiktionary_tamil', 0) < 3000 or s.get('translation_english', 0) < 3000:
+              sys.exit('Too few Wiktionary rows, not updating: %s' % s)
+          PY
+          gzip -9 -n -c /tmp/wk/dict.db > app/src/main/assets/solpetti_dictionary.bin
+          ls -la app/src/main/assets/
+      - name: Commit rebuilt dictionary
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets/solpetti_dictionary.bin pipeline/augment_stats.json
+          git commit -m "Dictionary: add everyday words and simple meanings from Wiktionary" || exit 0
+          git push

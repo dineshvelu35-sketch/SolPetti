@@ -3,6 +3,9 @@ name: Android CI
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - pipeline/**
+      - .github/workflows/dictionary.yml
   pull_request:
     branches: [ main ]
   workflow_dispatch: {}
