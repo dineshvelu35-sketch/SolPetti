@@ -166,4 +166,8 @@
         <item quantity="one">%1$d word</item>
         <item quantity="other">%1$d words</item>
     </plurals>
+    <string name="word_more_meanings">More meanings (%1$d)</string>
+    <string name="word_hide_more_meanings">Hide more meanings (%1$d)</string>
+    <string name="word_full_meaning">Full meaning</string>
+    <string name="word_show_less">Show less</string>
 </resources>

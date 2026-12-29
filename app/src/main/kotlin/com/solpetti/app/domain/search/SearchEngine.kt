@@ -36,6 +36,10 @@ class SearchEngine(private val dao: DictionaryDao) {
                 addAll(dao.findExact(query))
                 addAll(dao.searchFts(query, limit))
                 val folded = TextFolding.fold(query)
+                // Tanglish ("madikanini", "nadigar") first, then plain prefix variants.
+                for (key in TanglishMapper.soundKeys(query)) {
+                    addAll(dao.findBySoundKey(key, limit))
+                }
                 for (variant in TanglishMapper.variants(folded)) {
                     addAll(dao.findByPrefix(variant, limit))
                 }
@@ -43,8 +47,13 @@ class SearchEngine(private val dao: DictionaryDao) {
             DetectedScript.EMPTY -> {}
         }
 
+        val soundKeys = if (script == DetectedScript.TAMIL) emptySet() else TanglishMapper.soundKeys(query)
         val ranked = merged.values.sortedWith(
             compareByDescending<WordEntry> { it.headword.equals(query, ignoreCase = true) }
+                // A Tamil word that sounds exactly like the typed Tanglish is as good as exact.
+                .thenByDescending { it.lang == "ta" && it.transliteration != null && TanglishMapper.soundKey(it.transliteration) in soundKeys }
+                // Everyday words with simple meanings before old scholarly entries.
+                .thenBy { it.rank }
                 .thenBy { it.headword.length }
                 .thenBy { it.headword },
         ).take(limit)

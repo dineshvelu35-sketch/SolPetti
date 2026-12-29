@@ -46,4 +46,32 @@ object TanglishMapper {
         }
         return results.toList()
     }
+
+    private val soundDigraphs = listOf(
+        "zh" to "l", "th" to "t", "dh" to "t", "kh" to "k", "gh" to "k", "ch" to "c",
+        "sh" to "s", "ph" to "p", "bh" to "p", "jh" to "j",
+    )
+    private val soundSingles = mapOf('z' to 'l', 'd' to 't', 'b' to 'p', 'g' to 'k', 'c' to 's', 'w' to 'v', 'f' to 'p', 'q' to 'k')
+
+    /**
+     * Spelling-tolerant key for Tanglish. MUST match sound_key() in pipeline/tanglish.py, which
+     * built the dictionary's sound_key column. "madikanini" -> "matikanini" = மடிக்கணினி.
+     */
+    fun soundKey(latin: String): String {
+        var s = TextFolding.fold(latin).filter { it in 'a'..'z' }
+        s = s.replace("ee", "i").replace("oo", "u")
+        for ((a, b) in soundDigraphs) s = s.replace(a, b)
+        s = buildString { for (ch in s) append(soundSingles[ch] ?: ch) }.replace("x", "ks")
+        s = s.replace("tr", "r")
+        return s.replace(Regex("(.)\\1+"), "$1")
+    }
+
+    /** People write "oo" for both ஓ and ஊ, and "ee" for ஈ or ஏ, so try both readings. */
+    fun soundKeys(query: String): Set<String> {
+        val folded = TextFolding.fold(query)
+        val readings = linkedSetOf(folded)
+        if ("oo" in folded) readings += folded.replace("oo", "o")
+        if ("ee" in folded) readings += readings.map { it.replace("ee", "e") }
+        return readings.map { soundKey(it) }.filter { it.length >= 2 }.toCollection(LinkedHashSet())
+    }
 }

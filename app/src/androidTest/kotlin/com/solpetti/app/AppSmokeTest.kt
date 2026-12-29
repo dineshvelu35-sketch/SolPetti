@@ -93,7 +93,7 @@ class AppSmokeTest {
         tab(R.string.nav_dictionary)
         rule.waitUntilAtLeastOneExists(hasTestTag("search_field"), long)
 
-        for (q in listOf("water", "தண்ணீர்", "thanneer", "vanakkam")) {
+        for (q in listOf("water", "தண்ணீர்", "thanneer", "vanakkam", "madikanini", "nadigar", "laptop")) {
             search(q)
             try {
                 rule.waitUntil(long) { rule.onAllNodesWithTag("word_row").fetchSemanticsNodes().isNotEmpty() }
@@ -324,5 +324,19 @@ class AppSmokeTest {
         rule.onNodeWithContentDescription(s(R.string.word_share)).performClick()
         rule.waitUntilAtLeastOneExists(hasTestTag("share_sheet"), long)
         Espresso.pressBack()
+    }
+
+    @Test
+    fun l_everydayWordsHaveSimpleMeanings() {
+        passOnboardingIfShown()
+        tab(R.string.nav_dictionary)
+        rule.waitUntilAtLeastOneExists(hasTestTag("search_field"), long)
+        // Tanglish spelling of மடிக்கணினி should bring up the word with the meaning "laptop".
+        search("madikanini")
+        rule.waitUntilAtLeastOneExists(hasText("மடிக்கணினி"), long)
+        rule.waitUntilAtLeastOneExists(hasText("laptop", substring = true, ignoreCase = true), long)
+        search("nadigar")
+        rule.waitUntilAtLeastOneExists(hasText("நடிகர்"), long)
+        rule.waitUntilAtLeastOneExists(hasText("actor", substring = true, ignoreCase = true), long)
     }
 }

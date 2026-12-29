@@ -28,7 +28,7 @@ object DictionaryDatabaseProvider {
     private const val VERSION_FILE_NAME = "solpetti_dictionary.version"
 
     /** Bump when a future release ships an updated assets/solpetti_dictionary.bin. */
-    const val EXPECTED_BUILD_VERSION = "1"
+    const val EXPECTED_BUILD_VERSION = "2"
 
     @Volatile
     private var cached: SQLiteDatabase? = null

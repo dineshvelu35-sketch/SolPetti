@@ -99,12 +99,12 @@ class WordDetailViewModel(private val container: AppContainer) : ViewModel() {
 
     fun shareText(): String {
         val word = _uiState.value.primary ?: return ""
-        val meaning = word.primaryMeaning.orEmpty()
+        val meaning = com.solpetti.app.domain.practice.MeaningText.short(word.primaryMeaning.orEmpty(), maxLen = 100)
         return "${word.headword} - $meaning\n\nShared from SolPetti (சொற்பெட்டி)"
     }
 
     fun copyText(): String {
         val word = _uiState.value.primary ?: return ""
-        return "${word.headword} - ${word.primaryMeaning.orEmpty()}"
+        return "${word.headword} - ${com.solpetti.app.domain.practice.MeaningText.short(word.primaryMeaning.orEmpty(), maxLen = 100)}"
     }
 }

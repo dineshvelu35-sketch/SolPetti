@@ -14,7 +14,7 @@ import kotlin.random.Random
 class QuestionBuilderTest {
     private fun ta(id: Long, headword: String, en: String, exampleTa: String? = null) = WordEntry(
         id = id, headword = headword, lang = "ta", transliteration = null, pos = null,
-        meaningEn = en, meaningTa = null, exampleEn = null, exampleTa = exampleTa, source = "test",
+        meaningEn = en, meaningTa = null, exampleEn = null, exampleTa = exampleTa, source = "tamil_lexicon",
     )
 
     private fun en(id: Long, headword: String, taMeaning: String) = WordEntry(

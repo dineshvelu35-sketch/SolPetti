@@ -27,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -60,6 +61,7 @@ fun WordDetailScreen(container: AppContainer, wordId: Long, onBack: () -> Unit) 
     var newCollectionName by remember { mutableStateOf("") }
     var showShareSheet by remember { mutableStateOf(false) }
     var showExploreApps by remember { mutableStateOf(false) }
+    var showMoreMeanings by remember { mutableStateOf(false) }
 
     androidx.compose.runtime.LaunchedEffect(wordId) { viewModel.load(wordId) }
 
@@ -91,19 +93,20 @@ fun WordDetailScreen(container: AppContainer, wordId: Long, onBack: () -> Unit) 
                                 Text(it, style = MaterialTheme.typography.labelLarge, color = SolPetti.colors.primaryVariant, fontWeight = FontWeight.SemiBold)
                             }
                             Spacer(Modifier.height(12.dp))
-                            // Show every meaning we have (English and Tamil), not just the first.
-                            word.meaningEn?.let {
-                                Text(it, style = MaterialTheme.typography.bodyLarge, color = SolPetti.colors.textPrimary)
-                            }
+                            // Simple meaning first, in big type. The long dictionary wording stays one tap away.
+                            MeaningBlock(word.meaningEn, tamil = false)
                             word.meaningTa?.let {
                                 if (word.meaningEn != null) Spacer(Modifier.height(8.dp))
-                                Text(it, style = MaterialTheme.typography.bodyLarge, color = SolPetti.colors.textPrimary, fontFamily = com.solpetti.app.ui.theme.SolPettiTamilFontFamily)
+                                MeaningBlock(it, tamil = true)
                             }
-                            val example = word.exampleEn ?: word.exampleTa
+                            val example = word.exampleTa ?: word.exampleEn
                             if (!example.isNullOrBlank()) {
                                 Spacer(Modifier.height(12.dp))
                                 Text(stringResource(R.string.word_example), style = MaterialTheme.typography.labelMedium, color = SolPetti.colors.textSecondary)
-                                Text(example, style = MaterialTheme.typography.bodyMedium, color = SolPetti.colors.textPrimary)
+                                Text(example, style = MaterialTheme.typography.bodyMedium, color = SolPetti.colors.textPrimary, fontFamily = com.solpetti.app.ui.theme.scriptAwareFontFamily(example))
+                                if (word.exampleTa != null && word.exampleEn != null) {
+                                    Text(word.exampleEn, style = MaterialTheme.typography.bodySmall, color = SolPetti.colors.textSecondary)
+                                }
                             }
 
                             Spacer(Modifier.height(16.dp))
@@ -143,11 +146,23 @@ fun WordDetailScreen(container: AppContainer, wordId: Long, onBack: () -> Unit) 
                     }
 
                     if (state.otherSenses.isNotEmpty()) {
-                        item { SectionHeader(stringResource(R.string.word_related)) }
-                        items(state.otherSenses, key = { it.id }) { sense ->
-                            SolPettiCard(modifier = Modifier.fillMaxWidth()) {
-                                sense.pos?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = SolPetti.colors.textSecondary) }
-                                sense.primaryMeaning?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = SolPetti.colors.textPrimary) }
+                        item {
+                            // Older dictionaries list many formal senses; keep them folded away.
+                            TextButton(onClick = { showMoreMeanings = !showMoreMeanings }) {
+                                Text(
+                                    stringResource(if (showMoreMeanings) R.string.word_hide_more_meanings else R.string.word_more_meanings, state.otherSenses.size),
+                                    color = SolPetti.colors.primaryVariant,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                        if (showMoreMeanings) {
+                            items(state.otherSenses, key = { it.id }) { sense ->
+                                SolPettiCard(modifier = Modifier.fillMaxWidth()) {
+                                    sense.pos?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = SolPetti.colors.textSecondary) }
+                                    MeaningBlock(sense.meaningEn, tamil = false)
+                                    sense.meaningTa?.let { MeaningBlock(it, tamil = true) }
+                                }
                             }
                         }
                     }
@@ -211,5 +226,29 @@ fun WordDetailScreen(container: AppContainer, wordId: Long, onBack: () -> Unit) 
     }
     if (showExploreApps) {
         com.solpetti.app.ui.components.ExploreAppsDialog(onDismiss = { showExploreApps = false })
+    }
+}
+
+/** Short, simple meaning; tap "Full meaning" to see the dictionary's complete wording. */
+@Composable
+private fun MeaningBlock(meaning: String?, tamil: Boolean) {
+    if (meaning.isNullOrBlank()) return
+    val simple = com.solpetti.app.domain.practice.MeaningText.short(meaning, maxLen = 90)
+    var expanded by remember(meaning) { mutableStateOf(false) }
+    val font = if (tamil) com.solpetti.app.ui.theme.SolPettiTamilFontFamily else null
+    Text(
+        if (expanded) meaning else simple,
+        style = MaterialTheme.typography.titleMedium,
+        color = SolPetti.colors.textPrimary,
+        fontFamily = font,
+    )
+    if (simple.length < meaning.trim().length - 3) {
+        TextButton(onClick = { expanded = !expanded }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+            Text(
+                stringResource(if (expanded) R.string.word_show_less else R.string.word_full_meaning),
+                color = SolPetti.colors.textSecondary,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
     }
 }

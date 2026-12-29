@@ -71,7 +71,7 @@ object QuestionBuilder {
 
     fun flashcard(word: WordEntry, mode: PracticeMode): PracticeQuestion {
         val meaning = if (word.lang == "ta") word.meaningEn ?: word.meaningTa else word.meaningTa ?: word.meaningEn
-        val example = word.exampleTa?.let { MeaningText.cleanSentence(it) }?.takeIf { it.contains(word.headword) }
+        val example = word.exampleTa?.let { MeaningText.cleanSentence(it, hasGlossPrefix = word.source == "tamil_lexicon") }?.takeIf { it.contains(word.headword) }
         return PracticeQuestion(
             word = word, mode = mode, kind = QuestionKind.FLASHCARD,
             prompt = word.headword, promptSub = word.transliteration,
@@ -82,7 +82,7 @@ object QuestionBuilder {
 
     /** Returns null when the word's example sentence doesn't actually contain the word. */
     fun fillTamilSentence(word: WordEntry, pool: List<WordEntry>, random: Random = Random): PracticeQuestion? {
-        val sentence = MeaningText.cleanSentence(word.exampleTa ?: return null)
+        val sentence = MeaningText.cleanSentence(word.exampleTa ?: return null, hasGlossPrefix = word.source == "tamil_lexicon")
         val gapped = blankOutWord(sentence, word.headword)
         if (gapped == sentence) return null
         val distractors = pool.asSequence()
@@ -157,10 +157,10 @@ object MeaningText {
     }
 
     /** Tamil Lexicon examples look like "gloss. sentence (source 12)". Keep just the sentence. */
-    fun cleanSentence(raw: String): String {
+    fun cleanSentence(raw: String, hasGlossPrefix: Boolean = true): String {
         var s = raw.trim()
         val dot = s.indexOf(". ")
-        if (dot in 1 until s.length - 2) s = s.substring(dot + 2)
+        if (hasGlossPrefix && dot in 1 until s.length - 2) s = s.substring(dot + 2)
         s = s.replace(brackets, " ")
         repeat(2) { s = s.replace(trailingTags, "") }
         return s.replace(Regex("\\s+"), " ").trim().trimEnd(',', ';')

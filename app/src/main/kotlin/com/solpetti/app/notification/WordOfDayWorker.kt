@@ -20,7 +20,10 @@ class WordOfDayWorker(context: Context, params: WorkerParameters) : CoroutineWor
             if (!settings.notificationsEnabled) return@runCatching
             val repo = DictionaryRepository(applicationContext)
             val word = repo.getWordOfTheDay() ?: return@runCatching
-            NotificationHelper.showWordOfDay(applicationContext, word.headword, word.primaryMeaning)
+            NotificationHelper.showWordOfDay(
+                applicationContext, word.headword,
+                word.primaryMeaning?.let { com.solpetti.app.domain.practice.MeaningText.short(it, maxLen = 80) },
+            )
         }
         // Always reschedule the next day's reminder, win or lose, so a single failure doesn't
         // silently end the daily reminder chain.

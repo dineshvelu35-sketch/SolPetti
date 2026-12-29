@@ -166,4 +166,8 @@
         <item quantity="one">%1$d சொல்</item>
         <item quantity="other">%1$d சொற்கள்</item>
     </plurals>
+    <string name="word_more_meanings">மேலும் பொருள்கள் (%1$d)</string>
+    <string name="word_hide_more_meanings">கூடுதல் பொருள்களை மறை (%1$d)</string>
+    <string name="word_full_meaning">முழுப் பொருள்</string>
+    <string name="word_show_less">குறைவாகக் காட்டு</string>
 </resources>

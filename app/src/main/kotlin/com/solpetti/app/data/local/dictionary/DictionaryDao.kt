@@ -27,6 +27,7 @@ class DictionaryDao(private val context: Context) {
         exampleEn = getStringOrNull("example_en"),
         exampleTa = getStringOrNull("example_ta"),
         source = getString(getColumnIndexOrThrow("source")),
+        rank = getInt(getColumnIndexOrThrow("rank")),
     )
 
     private fun Cursor.getStringOrNull(col: String): String? {
@@ -35,7 +36,7 @@ class DictionaryDao(private val context: Context) {
     }
 
     private val wordColumns =
-        "id, headword, lang, transliteration, pos, meaning_en, meaning_ta, example_en, example_ta, source"
+        "id, headword, lang, transliteration, pos, meaning_en, meaning_ta, example_en, example_ta, source, rank"
     private val wordColumnsPrefixed = wordColumns.split(", ").joinToString(", ") { "w.$it" }
 
     suspend fun getMeta(): DictionaryMeta = withContext(Dispatchers.IO) {
@@ -66,7 +67,7 @@ class DictionaryDao(private val context: Context) {
         withContext(Dispatchers.IO) {
             runCatching {
                 db().rawQuery(
-                    "SELECT $wordColumns FROM word WHERE headword = ? AND lang = ? ORDER BY id",
+                    "SELECT $wordColumns FROM word WHERE headword = ? AND lang = ? ORDER BY rank, id",
                     arrayOf(headword, lang),
                 ).use { c -> c.mapAll { it.toWordEntry() } }
             }.getOrDefault(emptyList())
@@ -76,7 +77,7 @@ class DictionaryDao(private val context: Context) {
     suspend fun findExact(term: String): List<WordEntry> = withContext(Dispatchers.IO) {
         runCatching {
             db().rawQuery(
-                "SELECT $wordColumns FROM word WHERE headword = ? COLLATE NOCASE ORDER BY lang LIMIT 60",
+                "SELECT $wordColumns FROM word WHERE headword = ? COLLATE NOCASE ORDER BY rank, lang LIMIT 60",
                 arrayOf(term),
             ).use { c -> c.mapAll { it.toWordEntry() } }
         }.getOrDefault(emptyList())
@@ -93,9 +94,27 @@ class DictionaryDao(private val context: Context) {
                 """
                 SELECT * FROM (
                     SELECT $wordColumns FROM word WHERE search_key >= ? AND search_key < ? LIMIT 2000
-                ) ORDER BY length(headword) LIMIT ?
+                ) ORDER BY rank, length(headword) LIMIT ?
                 """.trimIndent(),
-                arrayOf(p, p + "￿", limit.toString()),
+                arrayOf(p, p + "\uFFFF", limit.toString()),
+            ).use { c -> c.mapAll { it.toWordEntry() } }
+        }.getOrDefault(emptyList())
+    }
+
+    /**
+     * Tanglish match: Tamil words whose sound key starts with [key], so "madikanini" finds
+     * மடிக்கணினி (maṭikkaṇiṉi) and "nadigar" finds நடிகர். Everyday (low rank) words first.
+     */
+    suspend fun findBySoundKey(key: String, limit: Int = 40): List<WordEntry> = withContext(Dispatchers.IO) {
+        if (key.length < 2) return@withContext emptyList()
+        runCatching {
+            db().rawQuery(
+                """
+                SELECT * FROM (
+                    SELECT $wordColumns FROM word WHERE sound_key >= ? AND sound_key < ? LIMIT 2000
+                ) ORDER BY rank, length(headword) LIMIT ?
+                """.trimIndent(),
+                arrayOf(key, key + "\uFFFF", limit.toString()),
             ).use { c -> c.mapAll { it.toWordEntry() } }
         }.getOrDefault(emptyList())
     }
@@ -110,6 +129,7 @@ class DictionaryDao(private val context: Context) {
                 SELECT $wordColumnsPrefixed FROM word w
                 JOIN word_fts f ON w.id = f.docid
                 WHERE word_fts MATCH ?
+                ORDER BY w.rank
                 LIMIT ?
                 """.trimIndent(),
                 arrayOf(ftsQuery, limit.toString()),
@@ -134,13 +154,14 @@ class DictionaryDao(private val context: Context) {
             }.getOrDefault(emptyList())
         }
 
-    suspend fun getRandomWord(lang: String? = null, requireMeaning: Boolean = true): WordEntry? =
+    suspend fun getRandomWord(lang: String? = null, requireMeaning: Boolean = true, simpleOnly: Boolean = false): WordEntry? =
         withContext(Dispatchers.IO) {
             runCatching {
                 val where = buildString {
                     append("1=1")
                     if (lang != null) append(" AND lang = '${if (lang == "ta") "ta" else "en"}'")
                     if (requireMeaning) append(" AND (meaning_en IS NOT NULL OR meaning_ta IS NOT NULL)")
+                    if (simpleOnly) append(" AND rank <= 2 AND lang = 'ta' AND meaning_en IS NOT NULL")
                 }
                 db().rawQuery(
                     "SELECT $wordColumns FROM word WHERE $where ORDER BY RANDOM() LIMIT 1",

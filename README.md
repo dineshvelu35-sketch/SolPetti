@@ -86,6 +86,14 @@ validating every row, the final merged database contains:**
 - 254,513 rows with a part-of-speech tag, 97,004 with an example sentence, 187,951 with a
   transliteration
 
+**v1.2 (Dec 2026): everyday words with simple meanings.** `pipeline/augment_wiktionary.py`
+(run by `.github/workflows/dictionary.yml`) adds Wiktionary entries from the kaikki.org extract
+(CC BY-SA 4.0): 9,560 Tamil entries with short English glosses, 5,205 English words with their
+common Tamil translations and 3,010 more Tamil words from those translations. Totals are now
+**413,158** rows, **127,684** unique Tamil and **78,117** unique English headwords; 17,775 rows
+carry simple meanings (rank 1-2) and are shown and quizzed first. Every Tamil row also gets a
+`sound_key` so Tanglish spellings like "madikanini" or "nadigar" find மடிக்கணினி and நடிகர்.
+
 Sources considered and **excluded** for licensing reasons: CRE-A (commercial), WHO_siddha
 (specialist terminology, unclear redistribution terms), Fabricius 1972 revision (ambiguous
 copyright), McAlpin (no clear provenance), PALS dictionary (unclear chain of custody).

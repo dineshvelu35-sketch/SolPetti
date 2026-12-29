@@ -81,6 +81,7 @@ fun AboutScreen(container: AppContainer, onBack: () -> Unit) {
                 SolPettiCard(modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.about_sources_heading), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = SolPetti.colors.textPrimary)
                     Spacer(Modifier.height(8.dp))
+                    SourceLine("Wiktionary, via kaikki.org (everyday words and simple meanings)", "CC BY-SA 4.0")
                     SourceLine("Tamil Lexicon (University of Madras, 1924-1936)", "Public domain")
                     SourceLine("Winslow's Comprehensive Tamil and English Dictionary (1862)", "Public domain")
                     SourceLine("TamilVU English-Tamil Dictionary (Tamil Virtual University)", "Government open resource")

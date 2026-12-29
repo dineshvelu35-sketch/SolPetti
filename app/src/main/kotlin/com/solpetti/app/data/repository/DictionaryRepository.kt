@@ -36,6 +36,16 @@ class DictionaryRepository(context: Context) {
      */
     suspend fun freshPoolWords(pool: com.solpetti.app.data.local.dictionary.QuizPool, count: Int, exclude: Set<String>): List<WordEntry> {
         val picked = LinkedHashMap<String, WordEntry>()
+        // Everyday words with simple meanings first; the big scholarly pool only tops it up.
+        pool.simpler?.let { simple ->
+            repeat(3) {
+                if (picked.size >= count) return@repeat
+                for (w in dao.randomFromPool(simple, count * 3)) {
+                    if (picked.size >= count) break
+                    if (w.headword !in exclude && w.headword !in picked) picked[w.headword] = w
+                }
+            }
+        }
         repeat(4) {
             if (picked.size >= count) return@repeat
             for (w in dao.randomFromPool(pool, count * 3)) {
@@ -46,8 +56,11 @@ class DictionaryRepository(context: Context) {
         return picked.values.toList()
     }
 
-    suspend fun poolWords(pool: com.solpetti.app.data.local.dictionary.QuizPool, count: Int): List<WordEntry> =
-        dao.randomFromPool(pool, count)
+    /** Distractor words, also preferring everyday words so wrong options read simply too. */
+    suspend fun poolWords(pool: com.solpetti.app.data.local.dictionary.QuizPool, count: Int): List<WordEntry> {
+        val simple = pool.simpler?.let { dao.randomFromPool(it, count) }.orEmpty()
+        return if (simple.size >= count / 2) simple else simple + dao.randomFromPool(pool, count)
+    }
 
     suspend fun getRandomWords(count: Int, excludeIds: Set<Long> = emptySet()): List<WordEntry> =
         dao.getRandomWords(count, excludeIds)
@@ -60,7 +73,8 @@ class DictionaryRepository(context: Context) {
         if (existing != null) {
             dao.getById(existing.wordId)?.let { return@withContext it }
         }
-        val candidate = dao.getRandomWord() ?: return@withContext null
+        // Word of the Day comes from everyday words with simple meanings when we have them.
+        val candidate = dao.getRandomWord(simpleOnly = true) ?: dao.getRandomWord() ?: return@withContext null
         wordOfDayDao.insert(WordOfDayEntity(epochDay = today, wordId = candidate.id))
         candidate
     }

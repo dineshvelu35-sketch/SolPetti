@@ -196,7 +196,12 @@ private fun WordRow(word: WordEntry, onClick: (WordEntry) -> Unit) {
             Text(it, style = MaterialTheme.typography.bodySmall, color = SolPetti.colors.textSecondary)
         }
         word.primaryMeaning?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = SolPetti.colors.textPrimary, maxLines = 2)
+            val simple = com.solpetti.app.domain.practice.MeaningText.short(it, maxLen = 70)
+            Text(
+                simple, style = MaterialTheme.typography.bodyMedium, color = SolPetti.colors.textPrimary, maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                fontFamily = com.solpetti.app.ui.theme.scriptAwareFontFamily(simple),
+            )
         }
     }
 }

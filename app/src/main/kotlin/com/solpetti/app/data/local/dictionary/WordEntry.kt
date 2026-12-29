@@ -12,6 +12,8 @@ data class WordEntry(
     val exampleEn: String?,
     val exampleTa: String?,
     val source: String,
+    /** 1-2 = everyday words with simple meanings (Wiktionary), higher = older scholarly dictionaries. */
+    val rank: Int = 5,
 ) {
     /** The best single-line meaning to show for a search result row. */
     val primaryMeaning: String?
